@@ -1,17 +1,25 @@
 package dev.willc.brandbar
 
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
 import java.awt.Dimension
+import java.awt.GraphicsEnvironment
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import javax.imageio.ImageIO
 import javax.swing.JProgressBar
 
 class BrandProgressBarUiTest {
+    @After
+    fun clearAnimationOverride() {
+        BrandUiAnimation.enabledOverride = null
+    }
+
     @Test
     fun paintsDeterminateProgressWithMonotonicFillAcrossValues() {
         val theme = BrandThemeLoader.loadBundled()
@@ -124,6 +132,49 @@ class BrandProgressBarUiTest {
     }
 
     @Test
+    fun animationForcedOffPaintsTwoIdenticalFramesAndSkipsTheTimer() {
+        BrandUiAnimation.enabledOverride = false
+        val theme = BrandThemeLoader.loadBundled()
+        val ui = BrandProgressBarUI { theme }
+        val bar = indeterminateBar(ui)
+        val first = paintComponent(bar, scale = 1.0)
+        val second = paintComponent(bar, scale = 1.0)
+        assertTrue(imagesEqual(first, second))
+        assertNull(ui.animationTimerForTest())
+    }
+
+    @Test
+    fun leavingIndeterminateAndUninstallNullTheTimer() {
+        BrandUiAnimation.enabledOverride = true
+        val theme = BrandThemeLoader.loadBundled()
+        val ui = BrandProgressBarUI { theme }
+        val bar = indeterminateBar(ui)
+        try {
+            ui.startAnimationForTest()
+            assertTrue(ui.animationTimerForTest()?.isRunning == true)
+
+            bar.isIndeterminate = false
+            assertNull(ui.animationTimerForTest())
+
+            bar.isIndeterminate = true
+            ui.startAnimationForTest()
+            assertTrue(ui.animationTimerForTest()?.isRunning == true)
+            ui.uninstallUI(bar)
+            assertNull(ui.animationTimerForTest())
+        } finally {
+            ui.animationTimerForTest()?.stop()
+        }
+    }
+
+    @Test
+    fun headlessRunsReadAnimationAsDisabled() {
+        BrandUiAnimation.enabledOverride = null
+        if (GraphicsEnvironment.isHeadless()) {
+            assertFalse(BrandUiAnimation.isEnabled())
+        }
+    }
+
+    @Test
     fun supportsHiDpiScaleAndPaintedProgressString() {
         val theme = BrandThemeLoader.loadBundled()
         val bar = JProgressBar(0, 100).apply {
@@ -138,6 +189,15 @@ class BrandProgressBarUiTest {
         assertNotEquals(0, hiDpi.width)
         assertTrue(hiDpi.width == 640 && hiDpi.height == 56)
     }
+
+    private fun indeterminateBar(ui: BrandProgressBarUI): JProgressBar =
+        JProgressBar().apply {
+            isIndeterminate = true
+            isOpaque = false
+            size = Dimension(320, 28)
+            preferredSize = size
+            setUI(ui)
+        }
 
     private fun renderProgressBar(
         theme: BrandTheme,

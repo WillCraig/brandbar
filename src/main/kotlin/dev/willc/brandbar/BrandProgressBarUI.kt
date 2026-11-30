@@ -8,6 +8,7 @@ import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.geom.RoundRectangle2D
+import java.beans.PropertyChangeListener
 import javax.swing.JComponent
 import javax.swing.JProgressBar
 import javax.swing.SwingConstants
@@ -21,11 +22,26 @@ class BrandProgressBarUI(
 ) : BasicProgressBarUI() {
     var indeterminateState: IndeterminateState = IndeterminateState()
     private var animationTimer: Timer? = null
+    private val indeterminateListener = PropertyChangeListener { event ->
+        if (event.propertyName == "indeterminate" && progressBar?.isIndeterminate != true) {
+            stopAnimationTimer()
+        }
+    }
 
     override fun installDefaults() {
         super.installDefaults()
         progressBar?.isOpaque = false
         progressBar?.border = JBUI.Borders.empty(1, 2)
+    }
+
+    override fun installListeners() {
+        super.installListeners()
+        progressBar?.addPropertyChangeListener(indeterminateListener)
+    }
+
+    override fun uninstallListeners() {
+        progressBar?.removePropertyChangeListener(indeterminateListener)
+        super.uninstallListeners()
     }
 
     override fun uninstallUI(c: JComponent) {
@@ -35,6 +51,10 @@ class BrandProgressBarUI(
 
     override fun startAnimationTimer() {
         stopAnimationTimer()
+        if (!BrandUiAnimation.isEnabled()) {
+            progressBar?.repaint()
+            return
+        }
         val interval = themeSupplier().frameIntervalMs.coerceIn(8, 1000)
         animationTimer = Timer(interval) {
             stepAnimation()
@@ -48,6 +68,12 @@ class BrandProgressBarUI(
     override fun stopAnimationTimer() {
         animationTimer?.stop()
         animationTimer = null
+    }
+
+    internal fun animationTimerForTest(): Timer? = animationTimer
+
+    internal fun startAnimationForTest() {
+        startAnimationTimer()
     }
 
     fun stepAnimation() {

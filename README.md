@@ -99,6 +99,7 @@ src/main/resources/brand/
 | `runnerAnchor` | `"INSIDE_TRACK" \| "ON_FILL"` | `"INSIDE_TRACK"` | `INSIDE_TRACK` keeps the sprite inside the track. `ON_FILL` puts the runner's nose on the trail's leading edge, clamped inside the bar at 0% and 100%. |
 | `textColor` | `string \| null` | `null` | Percent text on the unfilled track when the bar paints a string. Null keeps the look-and-feel color. |
 | `textColorOnTrail` | `string \| null` | `null` | Percent text on the filled trail. Null keeps the look-and-feel color. |
+| `light` / `dark` | `object \| null` | `null` | Optional overrides for `trackColor`, `borderColor`, `trailColors`, `textColor`, and `textColorOnTrail`. The object matching the IDE scheme wins; omitted keys keep the flat value. Omit both objects to paint the flat colors in light and dark themes. |
 
 ## Running tests & verification
 
@@ -129,7 +130,7 @@ Every CI run executes on GitHub-hosted `ubuntu-latest` runners (`.github/workflo
 
 | Output | Local path | GitHub Actions artifact |
 | --- | --- | --- |
-| Headless Java2D renders (0%, 25%, 50%, 75%, 100%, indeterminate bounce & travel frames, plus composite `brandbar-overview.png`). `renderScreenshots` also writes `on-fill-000.png`, `on-fill-050.png`, `on-fill-100.png`, and `string-themed.png`; those cards stay off the overview sheet. | `build/reports/screenshots/*.png` | `brandbar-screenshots` |
+| Headless Java2D renders (0%, 25%, 50%, 75%, 100%, indeterminate bounce & travel frames, plus composite `brandbar-overview.png`). `renderScreenshots` also writes `on-fill-000.png`, `on-fill-050.png`, `on-fill-100.png`, and `string-themed.png`; those cards stay off the overview sheet. A theme with both `light` and `dark` adds `scheme-light.png` and `scheme-dark.png` to that sheet. | `build/reports/screenshots/*.png` | `brandbar-screenshots` |
 | Example-theme renders (every `examples/themes/*` theme at 0/25/50/75/100% plus indeterminate, plus `gallery-overview.png`) | `build/reports/example-screenshots/**` | `brandbar-example-screenshots` |
 | Live booted IntelliJ IDEA screenshot (`BrandIdeSmokeTest` under Xvfb) | `build/reports/ide-screenshots/in-ide-brandbar.png` | `brandbar-ide-screenshot` |
 | Plugin Verifier compatibility reports (stable & EAP) | `build/reports/pluginVerifier/**` | `plugin-verifier-stable`, `plugin-verifier-eap` |

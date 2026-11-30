@@ -37,6 +37,7 @@ src/main/resources/brand/
 | `frameIntervalMs` (8–1000) / `stepPx` (1–128) / `indeterminateSegmentRatio` (0.05–0.95) | Animation timing, step, and moving-segment length. |
 | `runnerAnchor` | `INSIDE_TRACK` (default) keeps the sprite inside the track. `ON_FILL` puts its nose on the trail's leading edge, still inside the bar at 0% and 100%. |
 | `textColor` / `textColorOnTrail` | Optional percent-text colors on the unfilled track and on the trail. Omit them to keep the look-and-feel colors. |
+| `light` / `dark` | Optional objects that override track, border, trail, and percent-text colors for that IDE scheme. A file with only the flat fields paints those colors in both themes. |
 
 ## Preview without opening an IDE
 

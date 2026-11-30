@@ -22,6 +22,8 @@ class BrandProgressBarUI(
     private val themeSupplier: () -> BrandTheme = { BrandThemeHolder.theme },
 ) : BasicProgressBarUI() {
     var indeterminateState: IndeterminateState = IndeterminateState()
+
+    private fun activeTheme(): BrandTheme = themeSupplier().withScheme(BrandColorScheme.isDark())
     private var animationTimer: Timer? = null
     private val indeterminateListener = PropertyChangeListener { event ->
         if (event.propertyName == "indeterminate" && progressBar?.isIndeterminate != true) {
@@ -56,7 +58,7 @@ class BrandProgressBarUI(
             progressBar?.repaint()
             return
         }
-        val interval = themeSupplier().frameIntervalMs.coerceIn(8, 1000)
+        val interval = activeTheme().frameIntervalMs.coerceIn(8, 1000)
         animationTimer = Timer(interval) {
             stepAnimation()
             progressBar?.repaint()
@@ -78,7 +80,7 @@ class BrandProgressBarUI(
     }
 
     fun stepAnimation() {
-        val theme = themeSupplier()
+        val theme = activeTheme()
         val bar = progressBar
         val insets = bar?.insets
         val innerWidth = if (bar != null && insets != null && bar.width > insets.left + insets.right) {
@@ -103,7 +105,7 @@ class BrandProgressBarUI(
     }
 
     override fun getPreferredSize(c: JComponent?): Dimension {
-        val theme = themeSupplier()
+        val theme = activeTheme()
         val base = super.getPreferredSize(c) ?: Dimension(JBUI.scale(146), JBUI.scale(theme.barHeightPx))
         val insets = c?.insets ?: JBUI.emptyInsets()
         val barHeight = JBUI.scale(theme.barHeightPx) + insets.top + insets.bottom
@@ -115,10 +117,10 @@ class BrandProgressBarUI(
     }
 
     override fun getSelectionForeground(): Color =
-        themeSupplier().textColorOnTrail ?: super.getSelectionForeground()
+        activeTheme().textColorOnTrail ?: super.getSelectionForeground()
 
     override fun getSelectionBackground(): Color =
-        themeSupplier().textColor ?: super.getSelectionBackground()
+        activeTheme().textColor ?: super.getSelectionBackground()
 
     override fun getMinimumSize(c: JComponent?): Dimension {
         val pref = getPreferredSize(c)
@@ -150,7 +152,7 @@ class BrandProgressBarUI(
                 super.paintDeterminate(g2, bar)
                 return
             }
-            val theme = themeSupplier()
+            val theme = activeTheme()
             val (runnerH, runnerW) = scaledRunnerDimensions(theme, inner.height)
             val trailH = JBUI.scale(theme.trailHeightPx).coerceIn(2, inner.height.coerceAtLeast(2))
             val fraction = bar.percentComplete.coerceIn(0.0, 1.0)
@@ -190,7 +192,7 @@ class BrandProgressBarUI(
                 super.paintIndeterminate(g2, bar)
                 return
             }
-            val theme = themeSupplier()
+            val theme = activeTheme()
             val (runnerH, runnerW) = scaledRunnerDimensions(theme, inner.height)
             val trailH = JBUI.scale(theme.trailHeightPx).coerceIn(2, inner.height.coerceAtLeast(2))
             val layout = BrandBarGeometry.computeIndeterminate(

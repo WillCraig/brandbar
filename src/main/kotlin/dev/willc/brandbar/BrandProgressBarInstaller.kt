@@ -208,6 +208,12 @@ object BrandProgressBarInstaller {
 
 class BrandLafListener : LafManagerListener {
     override fun lookAndFeelChanged(source: LafManager) {
+        val theme = source.currentUIThemeLookAndFeel
+        applyScheme(theme?.isDark ?: BrandColorScheme.detectDark())
+    }
+
+    internal fun applyScheme(dark: Boolean) {
+        BrandColorScheme.capture(dark)
         BrandProgressBarInstaller.install()
     }
 }

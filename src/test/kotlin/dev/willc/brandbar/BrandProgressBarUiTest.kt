@@ -206,6 +206,45 @@ class BrandProgressBarUiTest {
         assertTrue(containsColor(full, onTrail, tolerance = 48))
     }
 
+    @Test
+    fun switchingSchemeChangesThePaintedTrackWithoutReloading() {
+        val flatTrack = Color(0x11, 0x11, 0x11)
+        val lightTrack = Color(0xFD, 0xE0, 0x47)
+        val darkTrack = Color(0x7C, 0x3A, 0xED)
+        val theme = BrandThemeLoader.loadBundled().copy(
+            trackColor = flatTrack,
+            light = BrandPalette(trackColor = lightTrack, textColor = Color(0x11, 0x18, 0x27)),
+            dark = BrandPalette(trackColor = darkTrack, textColor = Color(0xF8, 0xFA, 0xFC)),
+        )
+        val listener = BrandLafListener()
+        try {
+            listener.applyScheme(dark = false)
+            val light = paintStringBar(theme, value = 0)
+            listener.applyScheme(dark = true)
+            val dark = paintStringBar(theme, value = 0)
+            assertTrue(containsColor(light, lightTrack, tolerance = 8))
+            assertFalse(containsColor(light, darkTrack, tolerance = 8))
+            assertTrue(containsColor(dark, darkTrack, tolerance = 8))
+            assertTrue(containsColor(light, Color(0x11, 0x18, 0x27), tolerance = 48))
+            assertTrue(containsColor(dark, Color(0xF8, 0xFA, 0xFC), tolerance = 48))
+        } finally {
+            BrandColorScheme.resetForTests()
+            BrandProgressBarInstaller.uninstall()
+        }
+
+        val flat = theme.copy(light = null, dark = null)
+        try {
+            BrandColorScheme.capture(false)
+            val lightFlat = paintStringBar(flat, value = 0)
+            BrandColorScheme.capture(true)
+            val darkFlat = paintStringBar(flat, value = 0)
+            assertTrue(containsColor(lightFlat, flatTrack, tolerance = 8))
+            assertTrue(containsColor(darkFlat, flatTrack, tolerance = 8))
+        } finally {
+            BrandColorScheme.resetForTests()
+        }
+    }
+
     private fun indeterminateBar(ui: BrandProgressBarUI): JProgressBar =
         JProgressBar().apply {
             isIndeterminate = true

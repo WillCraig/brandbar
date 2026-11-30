@@ -3,6 +3,7 @@ package dev.willc.brandbar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.roundToInt
 
 class BrandBarGeometryTest {
     private val inner = BarBounds(x = 4, y = 2, width = 300, height = 20)
@@ -84,6 +85,79 @@ class BrandBarGeometryTest {
 
         assertTrue("Expected runner to bounce off the right boundary", sawLeftBounce)
         assertTrue("Expected runner to bounce back off the left boundary", sawReturnRightBounce)
+    }
+
+    @Test
+    fun insideTrackKeepsTheFractionTrailAndRunnerOffset() {
+        val runnerWidth = 24
+        for (fraction in listOf(0.0, 0.25, 0.5, 0.75, 1.0)) {
+            val layout = BrandBarGeometry.computeDeterminate(
+                innerBounds = inner,
+                fraction = fraction,
+                runnerWidthPx = runnerWidth,
+                runnerHeightPx = 20,
+                trailHeightPx = 10,
+                anchor = RunnerAnchor.INSIDE_TRACK,
+            )
+            val trailWidth = (inner.width * fraction).roundToInt().coerceIn(0, inner.width)
+            val maxRunnerOffset = (inner.width - runnerWidth).coerceAtLeast(0)
+            val runnerX = inner.x + (maxRunnerOffset * fraction).roundToInt()
+            assertEquals(trailWidth, layout.trail.width)
+            assertEquals(inner.x, layout.trail.x)
+            assertEquals(runnerX, layout.runner.x)
+            assertEquals(runnerWidth, layout.runner.width)
+            assertTrue(layout.runner.x >= inner.x)
+            assertTrue(layout.runner.right <= inner.right)
+        }
+
+        val halfway = BrandBarGeometry.computeDeterminate(
+            innerBounds = inner,
+            fraction = 0.5,
+            runnerWidthPx = runnerWidth,
+            runnerHeightPx = 20,
+            trailHeightPx = 10,
+        )
+        assertEquals(halfway.trail.right, halfway.runner.x + halfway.runner.width / 2)
+    }
+
+    @Test
+    fun onFillNoseMeetsTheTrailEndAndStaysInsideAtTheEnds() {
+        val runnerWidth = 24
+        for (fraction in listOf(0.25, 0.5, 0.75)) {
+            val layout = BrandBarGeometry.computeDeterminate(
+                innerBounds = inner,
+                fraction = fraction,
+                runnerWidthPx = runnerWidth,
+                runnerHeightPx = 20,
+                trailHeightPx = 10,
+                anchor = RunnerAnchor.ON_FILL,
+            )
+            assertEquals(layout.trail.right, layout.runner.right)
+            assertTrue(layout.runner.x >= inner.x)
+            assertTrue(layout.runner.right <= inner.right)
+        }
+
+        val empty = BrandBarGeometry.computeDeterminate(
+            innerBounds = inner,
+            fraction = 0.0,
+            runnerWidthPx = runnerWidth,
+            runnerHeightPx = 20,
+            trailHeightPx = 10,
+            anchor = RunnerAnchor.ON_FILL,
+        )
+        assertEquals(inner.x, empty.runner.x)
+        assertTrue(empty.runner.right <= inner.right)
+
+        val full = BrandBarGeometry.computeDeterminate(
+            innerBounds = inner,
+            fraction = 1.0,
+            runnerWidthPx = runnerWidth,
+            runnerHeightPx = 20,
+            trailHeightPx = 10,
+            anchor = RunnerAnchor.ON_FILL,
+        )
+        assertEquals(inner.right, full.runner.right)
+        assertTrue(full.runner.x >= inner.x)
     }
 
     @Test

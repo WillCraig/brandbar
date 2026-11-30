@@ -2,6 +2,7 @@ package dev.willc.brandbar
 
 import com.intellij.util.ui.JBUI
 import java.awt.BasicStroke
+import java.awt.Color
 import java.awt.Dimension
 import java.awt.GradientPaint
 import java.awt.Graphics
@@ -113,6 +114,12 @@ class BrandProgressBarUI(
         }
     }
 
+    override fun getSelectionForeground(): Color =
+        themeSupplier().textColorOnTrail ?: super.getSelectionForeground()
+
+    override fun getSelectionBackground(): Color =
+        themeSupplier().textColor ?: super.getSelectionBackground()
+
     override fun getMinimumSize(c: JComponent?): Dimension {
         val pref = getPreferredSize(c)
         return if ((c as? JProgressBar)?.orientation == SwingConstants.VERTICAL) {
@@ -153,6 +160,7 @@ class BrandProgressBarUI(
                 runnerWidthPx = runnerW,
                 runnerHeightPx = runnerH,
                 trailHeightPx = trailH,
+                anchor = theme.runnerAnchor,
             )
 
             paintBarFrame(
@@ -193,6 +201,7 @@ class BrandProgressBarUI(
                 runnerWidthPx = runnerW,
                 runnerHeightPx = runnerH,
                 trailHeightPx = trailH,
+                anchor = theme.runnerAnchor,
             )
 
             paintBarFrame(

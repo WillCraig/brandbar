@@ -17,7 +17,12 @@ data class ScreenshotSpec(
     val indeterminate: Boolean,
     val value: Int = 0,
     val modeOverride: IndeterminateMode? = null,
+    val anchorOverride: RunnerAnchor? = null,
     val state: IndeterminateState = IndeterminateState(),
+    val paintString: Boolean = false,
+    val progressString: String? = null,
+    val textColor: Color? = null,
+    val textColorOnTrail: Color? = null,
 )
 
 object BrandScreenshotRenderer {
@@ -144,26 +149,70 @@ object BrandScreenshotRenderer {
         return determinate + indeterminate + reverse
     }
 
+    fun anchorComparisonSpecs(): List<ScreenshotSpec> {
+        val percents = listOf(0 to "000", 50 to "050", 100 to "100")
+        val anchors = percents.map { (value, suffix) ->
+            ScreenshotSpec(
+                fileName = "on-fill-$suffix.png",
+                label = "ON_FILL — $value%",
+                indeterminate = false,
+                value = value,
+                anchorOverride = RunnerAnchor.ON_FILL,
+            )
+        }
+        val themedText = ScreenshotSpec(
+            fileName = "string-themed.png",
+            label = "String — themed text",
+            indeterminate = false,
+            value = 50,
+            paintString = true,
+            progressString = "50%",
+            textColor = Color(0xFF, 0x00, 0xAA),
+            textColorOnTrail = Color(0xCC, 0xFF, 0x00),
+        )
+        return anchors + themedText
+    }
+
     fun renderAll(
         outputDir: Path,
         baseTheme: BrandTheme = BrandThemeLoader.loadBundled(),
+        includeAnchorCards: Boolean = false,
     ): List<Path> {
         Files.createDirectories(outputDir)
-        val specs = specsFor(baseTheme)
+        val overviewSpecs = specsFor(baseTheme)
+        val extraSpecs = if (includeAnchorCards) anchorComparisonSpecs() else emptyList()
         val written = mutableListOf<Path>()
         val cardImages = mutableListOf<Pair<ScreenshotSpec, BufferedImage>>()
 
-        for (spec in specs) {
-            val effectiveTheme = if (spec.modeOverride != null) {
+        fun writeCard(spec: ScreenshotSpec, includeInOverview: Boolean) {
+            var effectiveTheme = if (spec.modeOverride != null) {
                 baseTheme.copy(indeterminateMode = spec.modeOverride)
             } else {
                 baseTheme
+            }
+            if (spec.anchorOverride != null) {
+                effectiveTheme = effectiveTheme.copy(runnerAnchor = spec.anchorOverride)
+            }
+            if (spec.textColor != null || spec.textColorOnTrail != null) {
+                effectiveTheme = effectiveTheme.copy(
+                    textColor = spec.textColor ?: effectiveTheme.textColor,
+                    textColorOnTrail = spec.textColorOnTrail ?: effectiveTheme.textColorOnTrail,
+                )
             }
             val card = renderSingleCard(effectiveTheme, spec)
             val target = outputDir.resolve(spec.fileName)
             ImageIO.write(card, "PNG", target.toFile())
             written.add(target)
-            cardImages.add(spec to card)
+            if (includeInOverview) {
+                cardImages.add(spec to card)
+            }
+        }
+
+        for (spec in overviewSpecs) {
+            writeCard(spec, includeInOverview = true)
+        }
+        for (spec in extraSpecs) {
+            writeCard(spec, includeInOverview = false)
         }
 
         val overviewPath = outputDir.resolve("brandbar-overview.png")
@@ -203,6 +252,10 @@ object BrandScreenshotRenderer {
                 isIndeterminate = spec.indeterminate
                 if (!spec.indeterminate) {
                     value = spec.value
+                }
+                isStringPainted = spec.paintString
+                if (spec.progressString != null) {
+                    string = spec.progressString
                 }
                 isOpaque = false
                 size = Dimension(BAR_WIDTH, BAR_HEIGHT)
@@ -288,7 +341,7 @@ object ScreenshotsCli {
                 targetDir,
                 BrandThemeLoader.loadFromDirectory(Path.of(themeDir)),
             )
-            else -> BrandScreenshotRenderer.renderAll(targetDir)
+            else -> BrandScreenshotRenderer.renderAll(targetDir, includeAnchorCards = true)
         }
         println("Rendered ${written.size} Brand Bar screenshots to ${targetDir.toAbsolutePath()}")
     }

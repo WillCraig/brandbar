@@ -35,6 +35,8 @@ src/main/resources/brand/
 | `barHeightPx` (8–128) / `trailHeightPx` (2–barHeight) / `cornerRadiusPx` (0–64) | Geometry, in logical px before IDE scaling. |
 | `indeterminateMode` | `BOUNCE` (reverses end-to-end) or `TRAVEL` (wraps left-to-right). |
 | `frameIntervalMs` (8–1000) / `stepPx` (1–128) / `indeterminateSegmentRatio` (0.05–0.95) | Animation timing, step, and moving-segment length. |
+| `runnerAnchor` | `INSIDE_TRACK` (default) keeps the sprite inside the track. `ON_FILL` puts its nose on the trail's leading edge, still inside the bar at 0% and 100%. |
+| `textColor` / `textColorOnTrail` | Optional percent-text colors on the unfilled track and on the trail. Omit them to keep the look-and-feel colors. |
 
 ## Preview without opening an IDE
 

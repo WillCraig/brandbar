@@ -34,6 +34,11 @@ enum class TravelDirection {
     LEFT,
 }
 
+enum class RunnerAnchor {
+    INSIDE_TRACK,
+    ON_FILL,
+}
+
 interface BrandSprite {
     val logicalWidth: Int
     val logicalHeight: Int
@@ -176,6 +181,9 @@ data class BrandTheme(
     val frameIntervalMs: Int,
     val stepPx: Int,
     val indeterminateSegmentRatio: Double,
+    val runnerAnchor: RunnerAnchor = RunnerAnchor.INSIDE_TRACK,
+    val textColor: Color? = null,
+    val textColorOnTrail: Color? = null,
 ) {
     fun paintRunner(
         g: Graphics2D,
@@ -350,6 +358,10 @@ object BrandThemeLoader {
             )
         }
 
+        val runnerAnchor = entries.optionalEnum("runnerAnchor", RunnerAnchor.INSIDE_TRACK)
+        val textColor = entries.optionalHexColor("textColor")
+        val textColorOnTrail = entries.optionalHexColor("textColorOnTrail")
+
         return BrandTheme(
             name = name,
             runner = runner,
@@ -367,6 +379,9 @@ object BrandThemeLoader {
             frameIntervalMs = frameIntervalMs,
             stepPx = stepPx,
             indeterminateSegmentRatio = indeterminateSegmentRatio,
+            runnerAnchor = runnerAnchor,
+            textColor = textColor,
+            textColorOnTrail = textColorOnTrail,
         )
     }
 
@@ -412,6 +427,14 @@ object BrandThemeLoader {
         if (stem.endsWith("@2x")) return null
         val ext = fileName.substring(dot)
         return "$stem@2x$ext"
+    }
+
+    private fun Map<String, JsonValue>.optionalHexColor(key: String): Color? {
+        return when (val raw = this[key]) {
+            null, JsonValue.JsonNull -> null
+            is JsonValue.JsonStr -> parseHexColor(raw.value, key)
+            else -> throw BrandThemeException("Field '$key' in theme.json must be a string or null")
+        }
     }
 
     private fun Map<String, JsonValue>.optionalString(key: String): String? {

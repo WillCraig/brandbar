@@ -39,6 +39,7 @@ object BrandBarGeometry {
         runnerWidthPx: Int,
         runnerHeightPx: Int,
         trailHeightPx: Int,
+        anchor: RunnerAnchor = RunnerAnchor.INSIDE_TRACK,
     ): DeterminateFrameLayout {
         val safeW = innerBounds.width.coerceAtLeast(1)
         val safeH = innerBounds.height.coerceAtLeast(1)
@@ -52,7 +53,13 @@ object BrandBarGeometry {
         val runnerY = innerBounds.y + (innerBounds.height - runnerH) / 2
 
         val maxRunnerOffset = (innerBounds.width - runnerW).coerceAtLeast(0)
-        val runnerX = innerBounds.x + (maxRunnerOffset * clampedFraction).roundToInt()
+        val runnerX = when (anchor) {
+            RunnerAnchor.INSIDE_TRACK -> innerBounds.x + (maxRunnerOffset * clampedFraction).roundToInt()
+            RunnerAnchor.ON_FILL -> {
+                val nose = innerBounds.x + trailWidth
+                (nose - runnerW).coerceIn(innerBounds.x, innerBounds.x + maxRunnerOffset)
+            }
+        }
 
         return DeterminateFrameLayout(
             track = innerBounds,
@@ -79,6 +86,7 @@ object BrandBarGeometry {
         runnerWidthPx: Int,
         runnerHeightPx: Int,
         trailHeightPx: Int,
+        anchor: RunnerAnchor = RunnerAnchor.INSIDE_TRACK,
     ): IndeterminateFrameLayout {
         val safeW = innerBounds.width.coerceAtLeast(1)
         val safeH = innerBounds.height.coerceAtLeast(1)
@@ -102,16 +110,30 @@ object BrandBarGeometry {
             .coerceIn(runnerW, safeW)
         val runnerCenter = runnerX + runnerW / 2
 
-        val (trailStart, trailEnd) = when (effectiveDirection) {
-            TravelDirection.RIGHT -> {
-                val start = (runnerCenter - maxSegmentW).coerceAtLeast(innerBounds.x)
-                val end = runnerCenter.coerceIn(start, innerBounds.right)
-                start to end
+        val (trailStart, trailEnd) = when (anchor) {
+            RunnerAnchor.INSIDE_TRACK -> when (effectiveDirection) {
+                TravelDirection.RIGHT -> {
+                    val start = (runnerCenter - maxSegmentW).coerceAtLeast(innerBounds.x)
+                    val end = runnerCenter.coerceIn(start, innerBounds.right)
+                    start to end
+                }
+                TravelDirection.LEFT -> {
+                    val start = runnerCenter.coerceIn(innerBounds.x, innerBounds.right)
+                    val end = (runnerCenter + maxSegmentW).coerceIn(start, innerBounds.right)
+                    start to end
+                }
             }
-            TravelDirection.LEFT -> {
-                val start = runnerCenter.coerceIn(innerBounds.x, innerBounds.right)
-                val end = (runnerCenter + maxSegmentW).coerceIn(start, innerBounds.right)
-                start to end
+            RunnerAnchor.ON_FILL -> when (effectiveDirection) {
+                TravelDirection.RIGHT -> {
+                    val end = (runnerX + runnerW).coerceIn(innerBounds.x, innerBounds.right)
+                    val start = (end - maxSegmentW).coerceAtLeast(innerBounds.x)
+                    start to end
+                }
+                TravelDirection.LEFT -> {
+                    val start = runnerX.coerceIn(innerBounds.x, innerBounds.right)
+                    val end = (start + maxSegmentW).coerceAtMost(innerBounds.right)
+                    start to end
+                }
             }
         }
 

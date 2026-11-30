@@ -24,6 +24,9 @@ class BrandThemeTest {
         assertTrue(theme.barHeightPx >= theme.trailHeightPx)
         assertTrue(theme.frameIntervalMs > 0)
         assertTrue(theme.stepPx > 0)
+        assertEquals(RunnerAnchor.INSIDE_TRACK, theme.runnerAnchor)
+        assertNull(theme.textColor)
+        assertNull(theme.textColorOnTrail)
     }
 
     @Test
@@ -245,7 +248,37 @@ class BrandThemeTest {
         assertInvalidThemeJson(
             """{"name":"BadMode","runnerImage":"runner.png","trailColors":["#14B8A6"],"indeterminateMode":"TELEPORT"}""",
         )
+        assertInvalidThemeJson(
+            """{"name":"BadAnchor","runnerImage":"runner.png","trailColors":["#14B8A6"],"runnerAnchor":"ABOVE"}""",
+        )
         assertFalse(false)
+    }
+
+    @Test
+    fun loadsRunnerAnchorAndTextColorsFromThemeJson() {
+        val dir = Files.createTempDirectory("brandbar-anchor")
+        try {
+            writeSolidPng(dir.resolve("runner.png"), 8, 8, Color(0x11, 0x22, 0x33))
+            Files.writeString(
+                dir.resolve("theme.json"),
+                """
+                {
+                  "name": "Anchored",
+                  "runnerImage": "runner.png",
+                  "trailColors": ["#14B8A6"],
+                  "runnerAnchor": "ON_FILL",
+                  "textColor": "#FF00AA",
+                  "textColorOnTrail": "#CCFF00"
+                }
+                """.trimIndent(),
+            )
+            val theme = BrandThemeLoader.loadFromDirectory(dir)
+            assertEquals(RunnerAnchor.ON_FILL, theme.runnerAnchor)
+            assertEquals(Color(0xFF, 0x00, 0xAA), theme.textColor)
+            assertEquals(Color(0xCC, 0xFF, 0x00), theme.textColorOnTrail)
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
     }
 
     private fun assertInvalidThemeJson(json: String, createRunner: Boolean = true) {

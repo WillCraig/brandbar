@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
 import java.awt.Dimension
+import java.awt.Font
 import java.awt.GraphicsEnvironment
 import java.awt.image.BufferedImage
 import java.nio.file.Files
@@ -190,6 +191,21 @@ class BrandProgressBarUiTest {
         assertTrue(hiDpi.width == 640 && hiDpi.height == 56)
     }
 
+    @Test
+    fun stringPaintedBarUsesThemeTextColors() {
+        val onTrack = Color(0xFF, 0x00, 0xAA)
+        val onTrail = Color(0xCC, 0xFF, 0x00)
+        val theme = BrandThemeLoader.loadBundled().copy(
+            textColor = onTrack,
+            textColorOnTrail = onTrail,
+        )
+        val empty = paintStringBar(theme, value = 0)
+        val full = paintStringBar(theme, value = 100)
+        assertTrue(containsColor(empty, onTrack, tolerance = 48))
+        assertFalse(containsColor(empty, onTrail, tolerance = 48))
+        assertTrue(containsColor(full, onTrail, tolerance = 48))
+    }
+
     private fun indeterminateBar(ui: BrandProgressBarUI): JProgressBar =
         JProgressBar().apply {
             isIndeterminate = true
@@ -213,6 +229,21 @@ class BrandProgressBarUiTest {
             if (!indeterminate) {
                 this.value = value
             }
+            isOpaque = false
+            size = Dimension(360, 28)
+            preferredSize = size
+            setUI(ui)
+        }
+        return paintComponent(bar, scale = 1.0)
+    }
+
+    private fun paintStringBar(theme: BrandTheme, value: Int): BufferedImage {
+        val ui = BrandProgressBarUI { theme }
+        val bar = JProgressBar(0, 100).apply {
+            this.value = value
+            isStringPainted = true
+            string = "MMMM"
+            font = Font(Font.SANS_SERIF, Font.BOLD, 16)
             isOpaque = false
             size = Dimension(360, 28)
             preferredSize = size
@@ -261,10 +292,10 @@ class BrandProgressBarUiTest {
             kotlin.math.abs(c1.green - c2.green) +
             kotlin.math.abs(c1.blue - c2.blue)
 
-    private fun containsColor(image: BufferedImage, target: Color): Boolean {
+    private fun containsColor(image: BufferedImage, target: Color, tolerance: Int = 6): Boolean {
         for (y in 0 until image.height) {
             for (x in 0 until image.width) {
-                if (colorDistance(Color(image.getRGB(x, y), true), target) <= 6) {
+                if (colorDistance(Color(image.getRGB(x, y), true), target) <= tolerance) {
                     return true
                 }
             }

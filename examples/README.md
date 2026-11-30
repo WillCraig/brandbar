@@ -14,9 +14,10 @@ approximations using brand colors only; no copyrighted logo artwork,
 screenshots, or official character art is included. The Peter Griffin theme is
 original fan-style geometric art — no Fox screenshots or official art.
 
-The Sailboat and Beer themes are wholly original fan-style art (nautical /
-generic pint glass); they are not affiliated with any publisher, brewery, or
-trademark.
+The Sailboat, Beer, and Lantern themes are wholly original art (nautical,
+generic pint glass, and a paper lantern). They are not affiliated with any
+publisher, brewery, or trademark. Lantern is the folder that shows `TRAVEL`,
+a dedicated reverse runner, and a trail tile.
 
 **These examples are not affiliated with, sponsored, or endorsed by**
 Strix Works, Meta, Google, Netflix, Cursor, Anthropic, Medical Mutual, Union
@@ -27,6 +28,7 @@ asset notes and palette source URLs are in each theme's `SOURCES.md`.
 
 Each `themes/<slug>/` folder has the same format as
 `src/main/resources/brand/`: `theme.json`, `runner.svg`, and `SOURCES.md`.
+Lantern also ships `runner-left.svg` and `trail.svg`.
 
 ## Preview any example without an IDE
 

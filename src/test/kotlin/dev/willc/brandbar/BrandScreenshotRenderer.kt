@@ -117,12 +117,39 @@ object BrandScreenshotRenderer {
         return written
     }
 
+    fun specsFor(theme: BrandTheme): List<ScreenshotSpec> {
+        if (theme.indeterminateMode != IndeterminateMode.TRAVEL && theme.reverseRunner == null) {
+            return defaultSpecs()
+        }
+        val determinate = defaultSpecs().filter { !it.indeterminate }
+        val indeterminate = when (theme.indeterminateMode) {
+            IndeterminateMode.TRAVEL -> defaultSpecs()
+                .filter { it.modeOverride == IndeterminateMode.TRAVEL }
+                .map { it.copy(modeOverride = null) }
+            IndeterminateMode.BOUNCE -> defaultSpecs().filter { it.indeterminate }
+        }
+        val reverse = if (theme.reverseRunner != null) {
+            listOf(
+                ScreenshotSpec(
+                    fileName = "reverse-runner.png",
+                    label = "Reverse runner — facing left",
+                    indeterminate = true,
+                    modeOverride = IndeterminateMode.BOUNCE,
+                    state = IndeterminateState(offsetPx = 140, direction = TravelDirection.LEFT),
+                ),
+            )
+        } else {
+            emptyList()
+        }
+        return determinate + indeterminate + reverse
+    }
+
     fun renderAll(
         outputDir: Path,
         baseTheme: BrandTheme = BrandThemeLoader.loadBundled(),
     ): List<Path> {
         Files.createDirectories(outputDir)
-        val specs = defaultSpecs()
+        val specs = specsFor(baseTheme)
         val written = mutableListOf<Path>()
         val cardImages = mutableListOf<Pair<ScreenshotSpec, BufferedImage>>()
 

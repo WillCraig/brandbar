@@ -9,6 +9,9 @@ internal sealed interface JsonValue {
     data class JsonObj(val entries: Map<String, JsonValue>) : JsonValue
 }
 
+internal const val BRAND_JSON_STRICT_MESSAGE =
+    "theme.json is the strict JSON BrandJson accepts: comments and trailing commas fail the parse."
+
 internal object BrandJson {
     fun parseObject(input: String): JsonValue.JsonObj {
         val parser = Parser(input)
@@ -55,6 +58,7 @@ internal object BrandJson {
                     JsonValue.JsonNull
                 }
                 '-', in '0'..'9' -> parseNumber()
+                '/' -> throw BrandThemeException(BRAND_JSON_STRICT_MESSAGE)
                 else -> throw BrandThemeException("Unexpected character '$ch' in JSON at index $position")
             }
         }
@@ -79,7 +83,13 @@ internal object BrandJson {
                 map[key] = value
                 skipWhitespace()
                 when (val sep = peekChar()) {
-                    ',' -> position++
+                    ',' -> {
+                        position++
+                        skipWhitespace()
+                        if (peekChar() == '}') {
+                            throw BrandThemeException(BRAND_JSON_STRICT_MESSAGE)
+                        }
+                    }
                     '}' -> {
                         position++
                         return JsonValue.JsonObj(map)
@@ -101,7 +111,13 @@ internal object BrandJson {
                 items.add(parseValue())
                 skipWhitespace()
                 when (val sep = peekChar()) {
-                    ',' -> position++
+                    ',' -> {
+                        position++
+                        skipWhitespace()
+                        if (peekChar() == ']') {
+                            throw BrandThemeException(BRAND_JSON_STRICT_MESSAGE)
+                        }
+                    }
                     ']' -> {
                         position++
                         return JsonValue.JsonArr(items)

@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.JavaExec
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
@@ -30,8 +31,15 @@ configurations.named("integrationTestRuntimeOnly") {
     extendsFrom(configurations.named("testRuntimeOnly").get())
 }
 
+// The IDE supplies kotlin-stdlib at runtime, so the plugin does not. This check
+// runs outside the IDE and needs the stdlib on its own classpath.
+val brandFolderCheckClasspath = configurations.register("brandFolderCheckClasspath") {
+    extendsFrom(configurations.named("runtimeClasspath").get())
+}
+
 dependencies {
     implementation("com.github.weisj:jsvg:2.2.0")
+    "brandFolderCheckClasspath"(kotlin("stdlib"))
     testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         intellijIdeaCommunity("2024.3.7.1")
@@ -187,8 +195,39 @@ val verifyDistributionExcludesExamples = tasks.register("verifyDistributionExclu
     }
 }
 
+val verifyBrandFolders = tasks.register<JavaExec>("verifyBrandFolders") {
+    group = "verification"
+    description =
+        "Loads a brand folder with BrandThemeLoader and prints the loader message. " +
+            "theme.json is the strict JSON BrandJson accepts: comments and trailing commas fail the parse."
+    dependsOn(tasks.named("classes"))
+    classpath = sourceSets.main.get().output + brandFolderCheckClasspath.get()
+    mainClass.set("dev.willc.brandbar.VerifyBrandFolderCli")
+    val chosenDir = providers.gradleProperty("brandbar.brandDir")
+    val projectDir = rootProject.projectDir
+    inputs.dir(projectDir.resolve("src/main/resources/brand"))
+    inputs.dir(projectDir.resolve("examples/themes"))
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            val chosen = chosenDir.orNull
+            if (!chosen.isNullOrBlank()) {
+                listOf(projectDir.resolve(chosen).absolutePath)
+            } else {
+                val bundled = projectDir.resolve("src/main/resources/brand").absolutePath
+                val themes = projectDir.resolve("examples/themes")
+                    .listFiles()
+                    ?.filter { it.isDirectory }
+                    ?.sortedBy { it.name }
+                    ?.map { it.absolutePath }
+                    ?: emptyList()
+                listOf(bundled) + themes
+            }
+        },
+    )
+}
+
 tasks.named("check") {
-    dependsOn(verifyDistributionExcludesExamples)
+    dependsOn(verifyDistributionExcludesExamples, verifyBrandFolders)
 }
 
 intellijPlatformTesting {

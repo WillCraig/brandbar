@@ -23,6 +23,7 @@ data class ScreenshotSpec(
     val progressString: String? = null,
     val textColor: Color? = null,
     val textColorOnTrail: Color? = null,
+    val schemeDark: Boolean? = null,
 )
 
 object BrandScreenshotRenderer {
@@ -173,13 +174,35 @@ object BrandScreenshotRenderer {
         return anchors + themedText
     }
 
+    fun schemeComparisonSpecs(theme: BrandTheme): List<ScreenshotSpec> {
+        if (theme.light == null || theme.dark == null) {
+            return emptyList()
+        }
+        return listOf(
+            ScreenshotSpec(
+                fileName = "scheme-light.png",
+                label = "Light scheme — 50%",
+                indeterminate = false,
+                value = 50,
+                schemeDark = false,
+            ),
+            ScreenshotSpec(
+                fileName = "scheme-dark.png",
+                label = "Dark scheme — 50%",
+                indeterminate = false,
+                value = 50,
+                schemeDark = true,
+            ),
+        )
+    }
+
     fun renderAll(
         outputDir: Path,
         baseTheme: BrandTheme = BrandThemeLoader.loadBundled(),
         includeAnchorCards: Boolean = false,
     ): List<Path> {
         Files.createDirectories(outputDir)
-        val overviewSpecs = specsFor(baseTheme)
+        val overviewSpecs = specsFor(baseTheme) + schemeComparisonSpecs(baseTheme)
         val extraSpecs = if (includeAnchorCards) anchorComparisonSpecs() else emptyList()
         val written = mutableListOf<Path>()
         val cardImages = mutableListOf<Pair<ScreenshotSpec, BufferedImage>>()
@@ -223,6 +246,10 @@ object BrandScreenshotRenderer {
     }
 
     private fun renderSingleCard(theme: BrandTheme, spec: ScreenshotSpec): BufferedImage {
+        val previousScheme = BrandColorScheme.darkOverride
+        if (spec.schemeDark != null) {
+            BrandColorScheme.darkOverride = spec.schemeDark
+        }
         val logicalW = BAR_WIDTH + CARD_PADDING_X * 2
         val logicalH = BAR_HEIGHT + CARD_PADDING_Y * 2 + 20
         val image = BufferedImage(
@@ -271,6 +298,7 @@ object BrandScreenshotRenderer {
             }
         } finally {
             g.dispose()
+            BrandColorScheme.darkOverride = previousScheme
         }
         return image
     }

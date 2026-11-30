@@ -281,6 +281,65 @@ class BrandThemeTest {
         }
     }
 
+    @Test
+    fun lightAndDarkObjectsOverrideColorsAndFlatThemesStayPut() {
+        val dir = Files.createTempDirectory("brandbar-palettes")
+        try {
+            writeSolidPng(dir.resolve("runner.png"), 8, 8, Color(0x11, 0x22, 0x33))
+            Files.writeString(
+                dir.resolve("theme.json"),
+                """
+                {
+                  "name": "Two schemes",
+                  "runnerImage": "runner.png",
+                  "trailColors": ["#112233"],
+                  "trackColor": "#111111",
+                  "borderColor": "#222222",
+                  "textColor": "#333333",
+                  "textColorOnTrail": "#444444",
+                  "light": {
+                    "trackColor": "#F8FAFC",
+                    "borderColor": "#CBD5E1",
+                    "trailColors": ["#0F766E", "#14B8A6"],
+                    "textColor": "#0F172A",
+                    "textColorOnTrail": null
+                  },
+                  "dark": {
+                    "trackColor": "#020617"
+                  }
+                }
+                """.trimIndent(),
+            )
+            val theme = BrandThemeLoader.loadFromDirectory(dir)
+            val light = theme.withScheme(dark = false)
+            assertEquals(Color(0xF8, 0xFA, 0xFC), light.trackColor)
+            assertEquals(Color(0xCB, 0xD5, 0xE1), light.borderColor)
+            assertEquals(listOf(Color(0x0F, 0x76, 0x6E), Color(0x14, 0xB8, 0xA6)), light.trailColors)
+            assertEquals(Color(0x0F, 0x17, 0x2A), light.textColor)
+            assertEquals(Color(0x44, 0x44, 0x44), light.textColorOnTrail)
+
+            val dark = theme.withScheme(dark = true)
+            assertEquals(Color(0x02, 0x06, 0x17), dark.trackColor)
+            assertEquals(Color(0x22, 0x22, 0x22), dark.borderColor)
+            assertEquals(listOf(Color(0x11, 0x22, 0x33)), dark.trailColors)
+            assertEquals(Color(0x33, 0x33, 0x33), dark.textColor)
+
+            val flat = theme.copy(light = null, dark = null)
+            assertEquals(flat.trackColor, flat.withScheme(dark = false).trackColor)
+            assertEquals(flat.trackColor, flat.withScheme(dark = true).trackColor)
+            assertEquals(flat.trailColors, flat.withScheme(dark = true).trailColors)
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun paletteFieldMustBeAnObject() {
+        assertInvalidThemeJson(
+            """{"name":"BadPalette","runnerImage":"runner.png","trailColors":["#14B8A6"],"light":["#FFFFFF"]}""",
+        )
+    }
+
     private fun assertInvalidThemeJson(json: String, createRunner: Boolean = true) {
         val dir = Files.createTempDirectory("brandbar-invalid")
         try {

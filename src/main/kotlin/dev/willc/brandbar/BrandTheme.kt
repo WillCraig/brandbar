@@ -39,6 +39,14 @@ enum class RunnerAnchor {
     ON_FILL,
 }
 
+data class BrandPalette(
+    val trackColor: Color? = null,
+    val borderColor: Color? = null,
+    val trailColors: List<Color>? = null,
+    val textColor: Color? = null,
+    val textColorOnTrail: Color? = null,
+)
+
 interface BrandSprite {
     val logicalWidth: Int
     val logicalHeight: Int
@@ -184,7 +192,20 @@ data class BrandTheme(
     val runnerAnchor: RunnerAnchor = RunnerAnchor.INSIDE_TRACK,
     val textColor: Color? = null,
     val textColorOnTrail: Color? = null,
+    val light: BrandPalette? = null,
+    val dark: BrandPalette? = null,
 ) {
+    fun withScheme(dark: Boolean): BrandTheme {
+        val palette = (if (dark) this.dark else light) ?: return this
+        return copy(
+            trackColor = palette.trackColor ?: trackColor,
+            borderColor = palette.borderColor ?: borderColor,
+            trailColors = palette.trailColors ?: trailColors,
+            textColor = palette.textColor ?: textColor,
+            textColorOnTrail = palette.textColorOnTrail ?: textColorOnTrail,
+        )
+    }
+
     fun paintRunner(
         g: Graphics2D,
         x: Int,
@@ -361,6 +382,8 @@ object BrandThemeLoader {
         val runnerAnchor = entries.optionalEnum("runnerAnchor", RunnerAnchor.INSIDE_TRACK)
         val textColor = entries.optionalHexColor("textColor")
         val textColorOnTrail = entries.optionalHexColor("textColorOnTrail")
+        val light = entries.optionalPalette("light")
+        val dark = entries.optionalPalette("dark")
 
         return BrandTheme(
             name = name,
@@ -382,6 +405,8 @@ object BrandThemeLoader {
             runnerAnchor = runnerAnchor,
             textColor = textColor,
             textColorOnTrail = textColorOnTrail,
+            light = light,
+            dark = dark,
         )
     }
 
@@ -429,11 +454,41 @@ object BrandThemeLoader {
         return "$stem@2x$ext"
     }
 
-    private fun Map<String, JsonValue>.optionalHexColor(key: String): Color? {
+    private fun Map<String, JsonValue>.optionalPalette(key: String): BrandPalette? {
         return when (val raw = this[key]) {
             null, JsonValue.JsonNull -> null
-            is JsonValue.JsonStr -> parseHexColor(raw.value, key)
-            else -> throw BrandThemeException("Field '$key' in theme.json must be a string or null")
+            is JsonValue.JsonObj -> raw.entries.toPalette(key)
+            is JsonValue.JsonStr, is JsonValue.JsonNum, is JsonValue.JsonBool, is JsonValue.JsonArr ->
+                throw BrandThemeException("Field '$key' in theme.json must be an object or null")
+        }
+    }
+
+    private fun Map<String, JsonValue>.toPalette(prefix: String): BrandPalette {
+        val trailRaw = this["trailColors"]
+        val trailColors = if (trailRaw == null || trailRaw == JsonValue.JsonNull) {
+            null
+        } else {
+            val parsed = optionalStringList("trailColors")
+                ?: throw BrandThemeException("Field '$prefix.trailColors' in theme.json must be an array of strings")
+            if (parsed.isEmpty()) {
+                throw BrandThemeException("Field '$prefix.trailColors' in theme.json must not be empty")
+            }
+            parsed.mapIndexed { index, value -> parseHexColor(value, "$prefix.trailColors[$index]") }
+        }
+        return BrandPalette(
+            trackColor = optionalHexColor("trackColor", "$prefix.trackColor"),
+            borderColor = optionalHexColor("borderColor", "$prefix.borderColor"),
+            trailColors = trailColors,
+            textColor = optionalHexColor("textColor", "$prefix.textColor"),
+            textColorOnTrail = optionalHexColor("textColorOnTrail", "$prefix.textColorOnTrail"),
+        )
+    }
+
+    private fun Map<String, JsonValue>.optionalHexColor(key: String, fieldName: String = key): Color? {
+        return when (val raw = this[key]) {
+            null, JsonValue.JsonNull -> null
+            is JsonValue.JsonStr -> parseHexColor(raw.value, fieldName)
+            else -> throw BrandThemeException("Field '$fieldName' in theme.json must be a string or null")
         }
     }
 

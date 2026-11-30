@@ -76,6 +76,41 @@ class BrandScreenshotRendererTest {
         }
     }
 
+    @Test
+    fun dualPaletteSheetShowsTwoDifferentSchemeCards() {
+        val lightTrack = Color(0xFD, 0xE0, 0x47)
+        val darkTrack = Color(0x7C, 0x3A, 0xED)
+        val theme = BrandThemeLoader.loadBundled().copy(
+            light = BrandPalette(trackColor = lightTrack),
+            dark = BrandPalette(trackColor = darkTrack),
+        )
+        val outputDir = Files.createTempDirectory("brandbar-schemes")
+        val flatDir = Files.createTempDirectory("brandbar-schemes-flat")
+        try {
+            val written = BrandScreenshotRenderer.renderAll(outputDir, theme)
+            val byName = written.associateBy { it.fileName.toString() }
+            assertTrue(byName.containsKey("scheme-light.png"))
+            assertTrue(byName.containsKey("scheme-dark.png"))
+            val lightBytes = Files.readAllBytes(byName.getValue("scheme-light.png"))
+            val darkBytes = Files.readAllBytes(byName.getValue("scheme-dark.png"))
+            assertFalse(lightBytes.contentEquals(darkBytes))
+
+            val lightImage = ImageIO.read(byName.getValue("scheme-light.png").toFile())
+            val darkImage = ImageIO.read(byName.getValue("scheme-dark.png").toFile())
+            assertTrue(containsColor(lightImage, lightTrack))
+            assertTrue(containsColor(darkImage, darkTrack))
+
+            val flat = BrandScreenshotRenderer.renderAll(flatDir, theme.copy(light = null, dark = null))
+            val dualOverview = ImageIO.read(byName.getValue("brandbar-overview.png").toFile())
+            val flatOverview = ImageIO.read(flat.first { it.fileName.toString() == "brandbar-overview.png" }.toFile())
+            assertTrue(dualOverview.height > flatOverview.height)
+        } finally {
+            outputDir.toFile().deleteRecursively()
+            flatDir.toFile().deleteRecursively()
+            BrandColorScheme.resetForTests()
+        }
+    }
+
     private fun containsColor(image: BufferedImage, target: Color): Boolean {
         for (y in 0 until image.height) {
             for (x in 0 until image.width) {

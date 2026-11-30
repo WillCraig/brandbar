@@ -31,5 +31,10 @@
     <extensions defaultExtensionNs="com.intellij">
         <postStartupActivity implementation="dev.willc.brandbar.BrandStartupActivity"/>
         <notificationGroup id="Brand Bar" displayType="BALLOON"/>
+        <applicationService serviceImplementation="dev.willc.brandbar.BrandBarSettings"/>
+        <applicationConfigurable parentId="appearance"
+                                 instance="dev.willc.brandbar.BrandBarConfigurable"
+                                 id="dev.willc.brandbar.settings"
+                                 displayName="Brand Bar"/>
     </extensions>
 </idea-plugin>

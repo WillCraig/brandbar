@@ -44,8 +44,9 @@ Mortgage, Sherwin-Williams, and Apple are in the CI artifact above.
 
 > Full guide: [docs/MAKE-IT-YOURS.md](docs/MAKE-IT-YOURS.md) — a company path
 > (change plugin id/name/vendor, ship via a private plugin repository) and a
-> short individual path (copy an example, edit `theme.json`, build, install
-> from disk).
+> short individual path (copy an example, edit `theme.json`, then either point
+> **Settings → Appearance & Behavior → Brand Bar** at that folder or build and
+> install from disk).
 
 A fork only needs to edit files in **`src/main/resources/brand/`** to reskin the progress bar:
 

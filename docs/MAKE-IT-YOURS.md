@@ -53,9 +53,14 @@ frames and an overview sheet).
 1. Fork this repo (or use it as a template).
 2. Swap the art and colors in `src/main/resources/brand/` (see above); start
    from any folder in `examples/themes/` as a reference for the format.
-3. Change the plugin identity: `<id>`, `<name>`, and `<vendor>` in
-   `src/main/resources/META-INF/plugin.xml`, plus `id`/`name` in the
-   `intellijPlatform.pluginConfiguration` block of `build.gradle.kts`.
+3. Change the plugin identity in one place: `brandbar.plugin.id`,
+   `brandbar.plugin.name`, `brandbar.plugin.vendor`,
+   `brandbar.plugin.vendorEmail`, and `brandbar.plugin.vendorUrl` in
+   `gradle.properties`. Then run `./gradlew writePluginIdentity`. That task
+   writes `<id>`, `<name>`, and `<vendor>` in
+   `src/main/resources/META-INF/plugin.xml`. `./gradlew check` fails when
+   those values disagree with the properties. The Gradle
+   `intellijPlatform.pluginConfiguration` block reads the same properties.
 4. Keep the `NOTICE` file and add a visible
    **"Based on Brand Bar by Will Craig"** line to your plugin description —
    Apache-2.0 section 4(d) requires redistributions to keep `NOTICE`.
@@ -76,6 +81,39 @@ frames and an overview sheet).
    pick the zip from `build/distributions/`.
 
 That's it — one person, one folder, no Kotlin required.
+
+## A custom plugin repository
+
+A company install can point IntelliJ at a feed you host. This is not
+JetBrains Marketplace publishing, and it does not sign the zip.
+
+Put `updatePlugins.xml` next to the zip from `./gradlew buildPlugin`:
+
+```text
+plugins/
+├── updatePlugins.xml
+└── brandbar-1.0.0.zip
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<plugins>
+  <plugin id="com.example.brandbar" url="brandbar-1.0.0.zip" version="1.0.0">
+    <idea-version since-build="243"/>
+    <name>Example Brand Bar</name>
+    <vendor email="plugins@example.com" url="https://example.com">Example</vendor>
+  </plugin>
+</plugins>
+```
+
+`id` is the plugin id from `brandbar.plugin.id`. `version` is the `version` in
+`gradle.properties`. `since-build` stays `243` unless you change it in both
+`plugin.xml` and `build.gradle.kts`. `url` is the zip, relative to
+`updatePlugins.xml` or an absolute `https://` URL.
+
+Host that file at an `https://` URL. In the IDE: **Settings → Plugins → ⚙ →
+Manage Plugin Repositories…** and add the URL of `updatePlugins.xml`. In the
+fork, set `pluginRepositoryUrl` in `gradle.properties` to that same URL.
 
 ## License and attribution
 

@@ -98,7 +98,7 @@ src/main/resources/brand/
 
 ## Running tests & verification
 
-Requirements: **JDK 21** (Temurin 21 recommended). Gradle 9.8.1 is invoked via `./gradlew`.
+Requirements: **JDK 21** (Temurin 21 recommended). Gradle 9.9.2, the version in `gradle/wrapper/gradle-wrapper.properties`, is invoked via `./gradlew`.
 
 ```bash
 # Compile, build plugin archive, run unit tests, and render headless Java2D screenshots

@@ -54,9 +54,14 @@ val verifierChannel = providers.gradleProperty("brandbar.verifierChannel").orEls
 
 intellijPlatform {
     pluginConfiguration {
-        id = "dev.willc.brandbar"
-        name = "Brand Bar"
+        id.set(providers.gradleProperty("brandbar.plugin.id"))
+        name.set(providers.gradleProperty("brandbar.plugin.name"))
         version = providers.gradleProperty("version")
+        vendor {
+            name.set(providers.gradleProperty("brandbar.plugin.vendor"))
+            email.set(providers.gradleProperty("brandbar.plugin.vendorEmail"))
+            url.set(providers.gradleProperty("brandbar.plugin.vendorUrl"))
+        }
         ideaVersion {
             sinceBuild = "243"
             untilBuild = provider { null }
@@ -259,4 +264,30 @@ tasks.register("runPluginVerifier") {
     group = "verification"
     description = "Compatibility alias for verifyPlugin."
     dependsOn("verifyPlugin")
+}
+
+val verifyPluginIdentity = tasks.register<VerifyPluginIdentityTask>("verifyPluginIdentity") {
+    group = "verification"
+    description = "Fails when plugin.xml id, name, or vendor disagrees with brandbar.plugin.* in gradle.properties."
+    pluginXml.set(layout.projectDirectory.file("src/main/resources/META-INF/plugin.xml"))
+    pluginId.set(providers.gradleProperty("brandbar.plugin.id"))
+    pluginName.set(providers.gradleProperty("brandbar.plugin.name"))
+    vendorName.set(providers.gradleProperty("brandbar.plugin.vendor"))
+    vendorEmail.set(providers.gradleProperty("brandbar.plugin.vendorEmail"))
+    vendorUrl.set(providers.gradleProperty("brandbar.plugin.vendorUrl"))
+}
+
+tasks.register<WritePluginIdentityTask>("writePluginIdentity") {
+    group = "build"
+    description = "Writes plugin.xml id, name, and vendor from brandbar.plugin.* in gradle.properties."
+    pluginXml.set(layout.projectDirectory.file("src/main/resources/META-INF/plugin.xml"))
+    pluginId.set(providers.gradleProperty("brandbar.plugin.id"))
+    pluginName.set(providers.gradleProperty("brandbar.plugin.name"))
+    vendorName.set(providers.gradleProperty("brandbar.plugin.vendor"))
+    vendorEmail.set(providers.gradleProperty("brandbar.plugin.vendorEmail"))
+    vendorUrl.set(providers.gradleProperty("brandbar.plugin.vendorUrl"))
+}
+
+tasks.named("check") {
+    dependsOn(verifyPluginIdentity)
 }

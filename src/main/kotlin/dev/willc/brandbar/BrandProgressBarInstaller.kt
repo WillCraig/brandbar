@@ -4,6 +4,9 @@ import com.intellij.ide.plugins.DynamicPluginListener
 import com.intellij.ide.plugins.IdeaPluginDescriptor
 import com.intellij.ide.ui.LafManager
 import com.intellij.ide.ui.LafManagerListener
+import com.intellij.notification.Notification
+import com.intellij.notification.NotificationType
+import com.intellij.notification.Notifications
 import com.intellij.openapi.application.ApplicationActivationListener
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.Project
@@ -13,23 +16,102 @@ import java.awt.Component
 import java.awt.Container
 import java.awt.EventQueue
 import java.awt.Window
+import java.util.Collections
 import javax.swing.JProgressBar
 import javax.swing.UIDefaults
 import javax.swing.UIManager
 import javax.swing.plaf.basic.BasicProgressBarUI
 
 object BrandThemeHolder {
+    const val NOTIFICATION_GROUP = "Brand Bar"
+
     @Volatile
     private var cached: BrandTheme? = null
 
+    @Volatile
+    private var lastFailureMessage: String? = null
+
+    private val notifiedMessages = Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** Production loads the classpath theme. Tests substitute a throwing loader. */
+    internal var loadBundledTheme: () -> BrandTheme = { BrandThemeLoader.loadBundled() }
+
+    /** Production shows one IDE notification. Tests record the message. */
+    internal var failureNotifier: (String) -> Unit = { message -> notifyIde(message) }
+
     val theme: BrandTheme
-        get() = cached ?: synchronized(this) {
-            cached ?: BrandThemeLoader.loadBundled().also { cached = it }
+        get() = synchronized(this) {
+            ensureLoaded()
+            cached ?: throw BrandThemeException(lastFailureMessage ?: "Brand theme failed to load")
         }
 
-    fun reload() {
-        synchronized(this) {
-            cached = BrandThemeLoader.loadBundled()
+    /**
+     * Loads the bundled theme when nothing is cached.
+     * A failure notifies once and leaves any previously cached theme in place.
+     */
+    fun ensureLoaded(): Boolean = synchronized(this) {
+        if (cached != null) {
+            return true
+        }
+        return try {
+            cached = loadBundledTheme()
+            lastFailureMessage = null
+            true
+        } catch (failure: BrandThemeException) {
+            reportFailure(failure)
+            false
+        }
+    }
+
+    fun reload(): Boolean = synchronized(this) {
+        try {
+            cached = loadBundledTheme()
+            lastFailureMessage = null
+            true
+        } catch (failure: BrandThemeException) {
+            reportFailure(failure)
+            false
+        }
+    }
+
+    private fun reportFailure(failure: BrandThemeException) {
+        val message = failure.message ?: "Brand theme failed to load"
+        lastFailureMessage = message
+        if (notifiedMessages.add(message)) {
+            failureNotifier(message)
+        }
+    }
+
+    internal fun resetForTests() = synchronized(this) {
+        cached = null
+        lastFailureMessage = null
+        notifiedMessages.clear()
+        loadBundledTheme = { BrandThemeLoader.loadBundled() }
+        failureNotifier = { message -> notifyIde(message) }
+    }
+
+    private fun notifyIde(message: String) {
+        val application = try {
+            ApplicationManager.getApplication()
+        } catch (_: Throwable) {
+            null
+        } ?: return
+        if (application.isDisposed) {
+            return
+        }
+        val show = Runnable {
+            try {
+                Notifications.Bus.notify(
+                    Notification(NOTIFICATION_GROUP, message, NotificationType.WARNING),
+                )
+            } catch (_: Throwable) {
+                // The notification bus is only present in a running IDE.
+            }
+        }
+        if (application.isDispatchThread) {
+            show.run()
+        } else {
+            application.invokeLater(show)
         }
     }
 }
@@ -43,6 +125,12 @@ object BrandProgressBarInstaller {
     private var fallbackUiValue: Any? = null
 
     fun install(defaults: UIDefaults = UIManager.getDefaults()) {
+        if (!BrandThemeHolder.ensureLoaded()) {
+            if (defaults[PROGRESS_BAR_UI_KEY] == UI_CLASS_NAME) {
+                uninstall(defaults)
+            }
+            return
+        }
         val current = defaults[PROGRESS_BAR_UI_KEY]
         if (current != null && current != UI_CLASS_NAME) {
             fallbackUiValue = current

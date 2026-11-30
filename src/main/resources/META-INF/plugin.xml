@@ -30,5 +30,6 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <postStartupActivity implementation="dev.willc.brandbar.BrandStartupActivity"/>
+        <notificationGroup id="Brand Bar" displayType="BALLOON"/>
     </extensions>
 </idea-plugin>

@@ -82,6 +82,21 @@ frames and an overview sheet).
 
 That's it — one person, one folder, no Kotlin required.
 
+## Point at a folder without a new zip
+
+A running IDE can try a folder without `buildPlugin`:
+
+1. Copy an example (for example `examples/themes/sailboat/`) somewhere you can edit.
+   Leave `examples/` out of `src/main/resources/`. The setting points at a folder on disk;
+   it does not copy those files into the plugin, and the zip still must not contain them.
+2. Open **Settings → Appearance & Behavior → Brand Bar**.
+3. **Enabled** defaults to on. Turn it off to restore the platform progress bar, and on to install the brand again.
+4. **Brand directory** defaults to empty, which keeps the classpath theme shipped in the zip.
+   Choose a folder to load it with the same directory sandbox as `loadFromDirectory`, then open bars repaint.
+   A folder that fails to load notifies with the loader error and keeps the bundled theme.
+
+Building a zip is still how a company ships that folder inside the plugin (Path 1).
+
 ## A custom plugin repository
 
 A company install can point IntelliJ at a feed you host. This is not

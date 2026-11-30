@@ -16,6 +16,7 @@ import java.awt.Component
 import java.awt.Container
 import java.awt.EventQueue
 import java.awt.Window
+import java.nio.file.Path
 import java.util.Collections
 import javax.swing.JProgressBar
 import javax.swing.UIDefaults
@@ -36,6 +37,9 @@ object BrandThemeHolder {
     /** Production loads the classpath theme. Tests substitute a throwing loader. */
     internal var loadBundledTheme: () -> BrandTheme = { BrandThemeLoader.loadBundled() }
 
+    /** Production reads a folder through [BrandThemeLoader.loadFromDirectory]. Tests substitute a loader. */
+    internal var loadDirectoryTheme: (Path) -> BrandTheme = { BrandThemeLoader.loadFromDirectory(it) }
+
     /** Production shows one IDE notification. Tests record the message. */
     internal var failureNotifier: (String) -> Unit = { message -> notifyIde(message) }
 
@@ -46,25 +50,50 @@ object BrandThemeHolder {
         }
 
     /**
-     * Loads the bundled theme when nothing is cached.
-     * A failure notifies once and leaves any previously cached theme in place.
+     * Loads the active theme when nothing is cached.
+     * An empty brand directory uses the classpath theme. A directory that fails
+     * notifies once and falls back to that classpath theme.
      */
     fun ensureLoaded(): Boolean = synchronized(this) {
         if (cached != null) {
             return true
         }
-        return try {
-            cached = loadBundledTheme()
-            lastFailureMessage = null
-            true
-        } catch (failure: BrandThemeException) {
-            reportFailure(failure)
-            false
-        }
+        loadActiveTheme()
     }
 
     fun reload(): Boolean = synchronized(this) {
-        try {
+        val previous = cached
+        cached = null
+        if (loadActiveTheme()) {
+            return true
+        }
+        cached = previous
+        false
+    }
+
+    /**
+     * Re-reads the active folder when a theme is already cached.
+     * Settings loaded after the first paint use this so a saved directory replaces the bundled theme.
+     */
+    internal fun reloadIfCached(): Boolean = synchronized(this) {
+        if (cached == null) {
+            return false
+        }
+        reload()
+    }
+
+    private fun loadActiveTheme(): Boolean {
+        val directory = BrandBarPreferences.brandDirectory.trim()
+        if (directory.isNotEmpty()) {
+            try {
+                cached = loadDirectoryTheme(Path.of(directory))
+                lastFailureMessage = null
+                return true
+            } catch (failure: BrandThemeException) {
+                reportFailure(failure)
+            }
+        }
+        return try {
             cached = loadBundledTheme()
             lastFailureMessage = null
             true
@@ -87,7 +116,9 @@ object BrandThemeHolder {
         lastFailureMessage = null
         notifiedMessages.clear()
         loadBundledTheme = { BrandThemeLoader.loadBundled() }
+        loadDirectoryTheme = { BrandThemeLoader.loadFromDirectory(it) }
         failureNotifier = { message -> notifyIde(message) }
+        BrandBarPreferences.resetForTests()
     }
 
     private fun notifyIde(message: String) {
@@ -125,6 +156,12 @@ object BrandProgressBarInstaller {
     private var fallbackUiValue: Any? = null
 
     fun install(defaults: UIDefaults = UIManager.getDefaults()) {
+        if (!BrandBarPreferences.enabled) {
+            if (defaults[PROGRESS_BAR_UI_KEY] == UI_CLASS_NAME) {
+                uninstall(defaults)
+            }
+            return
+        }
         if (!BrandThemeHolder.ensureLoaded()) {
             if (defaults[PROGRESS_BAR_UI_KEY] == UI_CLASS_NAME) {
                 uninstall(defaults)

@@ -5,7 +5,7 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.ProjectManager
-import com.intellij.ui.ExperimentalUI
+import com.intellij.ui.NewUI
 import java.awt.Component
 import java.awt.Container
 import java.awt.Dialog
@@ -44,7 +44,7 @@ object BrandIdeProbe {
         if (sample.ui !is BrandProgressBarUI) {
             return "ERROR:New JProgressBar received ${sample.ui?.javaClass?.name} instead of BrandProgressBarUI"
         }
-        return "OK|registered=${sample.ui.javaClass.name}|newUi=${ExperimentalUI.isNewUI()}"
+        return "OK|registered=${sample.ui.javaClass.name}|newUi=${NewUI.isEnabled()}"
     }
 
     @JvmStatic
@@ -104,7 +104,7 @@ object BrandIdeProbe {
             }
         }
         val pngSize = writeScreen(outputPngPath)
-        val summary = "newUi=${ExperimentalUI.isNewUI()}|modal=$modalSeen|background=$backgroundSeen|" +
+        val summary = "newUi=${NewUI.isEnabled()}|modal=$modalSeen|background=$backgroundSeen|" +
             "brandBars=$brandBars|badBars=$badBars|png=$pngSize|surfaces=${surfaces.joinToString(",")}"
         val withMisses = if (misses.isEmpty()) summary else "$summary|misses=${misses.joinToString(";")}"
         if (badBars > 0) {
@@ -142,7 +142,7 @@ object BrandIdeProbe {
                 taskError = "${if (modal) "modal" else "background"}:${err.javaClass.name}:${err.message}"
             }
         }
-        return "STARTED|title=$title|newUi=${ExperimentalUI.isNewUI()}"
+        return "STARTED|title=$title|newUi=${NewUI.isEnabled()}"
     }
 
     private fun hold(indicator: ProgressIndicator, fraction: Double, text: String) {

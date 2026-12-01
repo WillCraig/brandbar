@@ -117,8 +117,8 @@ Requirements: **JDK 21** (Temurin 21 recommended). Gradle 9.9.2, the version in 
 # (or check only the baseline 243 IDE locally: ./gradlew verifyPlugin -Pbrandbar.verifierChannel=current)
 # (or check latest EAP builds: ./gradlew verifyPlugin -Pbrandbar.verifierChannel=eap)
 
-# Boot a real IntelliJ IDEA Community instance headlessly under Xvfb (Starter + Driver),
-# assert BrandProgressBarUI is registered in UIManager, and capture an in-IDE screenshot
+# Boot IDEA Community 2024.3 in the New UI, drive a modal task and a background task,
+# and fail if either indicator is a JProgressBar whose UI is not BrandProgressBarUI
 ./gradlew integrationTest
 ```
 
@@ -132,7 +132,22 @@ Every CI run executes on GitHub-hosted `ubuntu-latest` runners (`.github/workflo
 | --- | --- | --- |
 | Headless Java2D renders (0%, 25%, 50%, 75%, 100%, indeterminate bounce & travel frames, plus composite `brandbar-overview.png`). `renderScreenshots` also writes `on-fill-000.png`, `on-fill-050.png`, `on-fill-100.png`, and `string-themed.png`; those cards stay off the overview sheet. A theme with both `light` and `dark` adds `scheme-light.png` and `scheme-dark.png` to that sheet. | `build/reports/screenshots/*.png` | `brandbar-screenshots` |
 | Example-theme renders (every `examples/themes/*` theme at 0/25/50/75/100% plus indeterminate, plus `gallery-overview.png`) | `build/reports/example-screenshots/**` | `brandbar-example-screenshots` |
-| Live booted IntelliJ IDEA screenshot (`BrandIdeSmokeTest` under Xvfb) | `build/reports/ide-screenshots/in-ide-brandbar.png` | `brandbar-ide-screenshot` |
+| Live booted IntelliJ IDEA screenshots of a modal task and a background task (`BrandIdeSmokeTest` under Xvfb) | `build/reports/ide-screenshots/in-ide-brandbar.png`, `build/reports/ide-screenshots/in-ide-brandbar-background.png` | `brandbar-ide-screenshot` |
 | Plugin Verifier compatibility reports (stable & EAP) | `build/reports/pluginVerifier/**` | `plugin-verifier-stable`, `plugin-verifier-eap` |
+
+## Progress surfaces a real task paints
+
+`./gradlew integrationTest` boots IDEA Community 2024.3.7.1 (build 243.28141.41) in the New UI. It starts a modal task, screenshots the desktop, then starts a background task and screenshots again.
+
+The modal indicator is a `JProgressBar` whose UI is `dev.willc.brandbar.BrandProgressBarUI`. The background-task indicator is also a `JProgressBar` with that UI, drawn in the status bar. The test fails when either one is a `JProgressBar` with a different UI.
+
+While those titles were on screen the probe also saw these platform containers. They are not progress bars, and this plugin leaves them alone:
+
+- `com.intellij.openapi.wm.impl.status.InfoAndProgressPanel$InfoAndProgressPanelImpl`
+- `com.intellij.openapi.wm.impl.status.InfoAndProgressPanel$InlineProgressPanel`
+- `com.intellij.openapi.wm.impl.status.InlineProgressIndicator$MyComponent`
+- `com.intellij.openapi.wm.impl.status.PresentationModeProgressPanel$1`
+
+A fresh 2024.3 config stays on the New UI when the VM is started with `-Dide.experimental.ui=false`. `ExperimentalUI.setNewUIInternal(false, false)` still reports the New UI, so this run does not include the classic UI.
 
 JetBrains and IntelliJ are trademarks of JetBrains s.r.o. This project is not affiliated with JetBrains.

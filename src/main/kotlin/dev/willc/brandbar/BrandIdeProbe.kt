@@ -1,139 +1,270 @@
 package dev.willc.brandbar
 
-import com.intellij.openapi.wm.WindowManager
-import com.intellij.util.ui.JBUI
-import java.awt.BorderLayout
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.progress.Task
+import com.intellij.openapi.project.ProjectManager
+import com.intellij.ui.NewUI
 import java.awt.Component
 import java.awt.Container
-import java.awt.Dimension
-import java.awt.Font
-import java.awt.GridLayout
-import java.awt.image.BufferedImage
+import java.awt.Dialog
+import java.awt.Frame
+import java.awt.GraphicsEnvironment
+import java.awt.Robot
+import java.awt.Window
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.imageio.ImageIO
-import javax.swing.JComponent
-import javax.swing.JFrame
 import javax.swing.JLabel
-import javax.swing.JPanel
 import javax.swing.JProgressBar
 import javax.swing.UIManager
 
 object BrandIdeProbe {
+    const val MODAL_TITLE = "Brand Bar modal probe"
+    const val BACKGROUND_TITLE = "Brand Bar background probe"
+
+    private const val HOLD_MS = 25_000L
+    private const val MAX_SURFACES = 24
+
+    private val releaseTasks = AtomicBoolean(false)
+
+    @Volatile
+    private var taskError: String? = null
+
     @JvmStatic
-    fun verifyInstalledAndCaptureFrame(outputPngPath: String): String {
+    fun verifyInstalled(): String {
         val registeredUi = UIManager.get(BrandProgressBarInstaller.PROGRESS_BAR_UI_KEY)?.toString()
             ?: return "ERROR:UIManager ProgressBarUI key is null"
         if (registeredUi != BrandProgressBarUI::class.java.name) {
             return "ERROR:Expected ${BrandProgressBarUI::class.java.name}, got $registeredUi"
         }
+        val sample = JProgressBar(0, 100)
+        if (sample.ui !is BrandProgressBarUI) {
+            return "ERROR:New JProgressBar received ${sample.ui?.javaClass?.name} instead of BrandProgressBarUI"
+        }
+        return "OK|registered=${sample.ui.javaClass.name}|newUi=${NewUI.isEnabled()}"
+    }
 
-        val bar25 = JProgressBar(0, 100).apply {
-            value = 25
-            preferredSize = Dimension(JBUI.scale(420), JBUI.scale(26))
-        }
-        val bar65 = JProgressBar(0, 100).apply {
-            value = 65
-            isStringPainted = true
-            string = "Indexing workspace… 65%"
-            preferredSize = Dimension(JBUI.scale(420), JBUI.scale(26))
-        }
-        val barIndeterminate = JProgressBar().apply {
-            isIndeterminate = true
-            preferredSize = Dimension(JBUI.scale(420), JBUI.scale(26))
-        }
+    @JvmStatic
+    fun startModalTask(): String = startTask(modal = true)
 
-        for ((label, bar) in listOf("25%" to bar25, "65%" to bar65, "indeterminate" to barIndeterminate)) {
-            if (bar.ui !is BrandProgressBarUI) {
-                return "ERROR:Bar '$label' received ${bar.ui::class.java.name} instead of BrandProgressBarUI"
+    @JvmStatic
+    fun startBackgroundTask(): String = startTask(modal = false)
+
+    @JvmStatic
+    fun releaseTasks(): String {
+        releaseTasks.set(true)
+        return "RELEASED"
+    }
+
+    @JvmStatic
+    fun captureRealIndicators(outputPngPath: String): String {
+        taskError?.let { return "ERROR:Task failed: $it" }
+        val surfaces = mutableListOf<String>()
+        var modalSeen = false
+        var backgroundSeen = false
+        var brandBars = 0
+        var badBars = 0
+        val misses = mutableListOf<String>()
+        for (window in Window.getWindows()) {
+            if (!window.isShowing) continue
+            val title = windowTitle(window)
+            val texts = mutableListOf<String>()
+            collectTexts(window, texts)
+            if (mentions(title, texts, MODAL_TITLE)) {
+                modalSeen = true
+                val before = surfaces.size
+                recordSurfaces(window, title, surfaces) { brand, bad ->
+                    brandBars += brand
+                    badBars += bad
+                }
+                if (surfaces.size == before) {
+                    misses += "modal-chain=${parentChain(findTextComponent(window, MODAL_TITLE))}"
+                }
+            }
+            if (mentions(title, texts, BACKGROUND_TITLE)) {
+                backgroundSeen = true
+                val roots = if (title.contains(BACKGROUND_TITLE)) {
+                    listOf(window)
+                } else {
+                    findTextComponent(window, BACKGROUND_TITLE)?.let { listOf(ancestor(it, 8)) }.orEmpty()
+                }
+                val before = surfaces.size
+                for (root in roots) {
+                    recordSurfaces(root, title, surfaces) { brand, bad ->
+                        brandBars += brand
+                        badBars += bad
+                    }
+                }
+                if (surfaces.size == before) {
+                    misses += "background-chain=${parentChain(findTextComponent(window, BACKGROUND_TITLE))}"
+                }
             }
         }
-        (barIndeterminate.ui as? BrandProgressBarUI)?.indeterminateState =
-            IndeterminateState(offsetPx = JBUI.scale(150), direction = TravelDirection.RIGHT)
-
-        val frame: JFrame = WindowManager.getInstance().findVisibleFrame()
-            ?: return "ERROR:No visible IDE JFrame found"
-        if (frame.width < 640 || frame.height < 420) {
-            frame.setSize(1120, 720)
+        val pngSize = writeScreen(outputPngPath)
+        val summary = "newUi=${NewUI.isEnabled()}|modal=$modalSeen|background=$backgroundSeen|" +
+            "brandBars=$brandBars|badBars=$badBars|png=$pngSize|surfaces=${surfaces.joinToString(",")}"
+        val withMisses = if (misses.isEmpty()) summary else "$summary|misses=${misses.joinToString(";")}"
+        if (badBars > 0) {
+            return "ERROR:JProgressBar UI was not BrandProgressBarUI|$withMisses"
         }
+        if ((modalSeen || backgroundSeen) && brandBars == 0 && surfaces.none { it.endsWith("not-jprogressbar") }) {
+            return "ERROR:Task text is showing but no progress surface was found|$withMisses"
+        }
+        return "OK|$withMisses"
+    }
 
-        val banner = buildPreviewBanner(bar25, bar65, barIndeterminate)
-        val layeredPane = frame.layeredPane
-        val bannerW = JBUI.scale(580).coerceAtMost(frame.width - JBUI.scale(48))
-        val bannerH = JBUI.scale(180)
-        val bannerX = (frame.width - bannerW - JBUI.scale(28)).coerceAtLeast(JBUI.scale(16))
-        val bannerY = JBUI.scale(84).coerceAtMost((frame.height - bannerH - JBUI.scale(24)).coerceAtLeast(JBUI.scale(16)))
-        banner.setBounds(bannerX, bannerY, bannerW, bannerH)
-        layeredPane.add(banner, Integer.valueOf(400))
-        try {
-            banner.doLayout()
-            layoutRecursively(banner)
-            frame.validate()
-
-            val image = BufferedImage(frame.width, frame.height, BufferedImage.TYPE_INT_ARGB)
-            val g = image.createGraphics()
+    private fun startTask(modal: Boolean): String {
+        val project = ProjectManager.getInstance().openProjects.firstOrNull()
+            ?: return "ERROR:No open project"
+        releaseTasks.set(false)
+        taskError = null
+        val title = if (modal) MODAL_TITLE else BACKGROUND_TITLE
+        ApplicationManager.getApplication().executeOnPooledThread {
             try {
-                frame.paint(g)
-            } finally {
-                g.dispose()
+                val task = if (modal) {
+                    object : Task.Modal(project, title, true) {
+                        override fun run(indicator: ProgressIndicator) {
+                            hold(indicator, fraction = 0.42, text = title)
+                        }
+                    }
+                } else {
+                    object : Task.Backgroundable(project, title, true) {
+                        override fun run(indicator: ProgressIndicator) {
+                            hold(indicator, fraction = 0.66, text = title)
+                        }
+                    }
+                }
+                ProgressManager.getInstance().run(task)
+            } catch (err: Throwable) {
+                taskError = "${if (modal) "modal" else "background"}:${err.javaClass.name}:${err.message}"
             }
+        }
+        return "STARTED|title=$title|newUi=${NewUI.isEnabled()}"
+    }
 
-            val outPath = Path.of(outputPngPath)
-            outPath.parent?.let { Files.createDirectories(it) }
-            ImageIO.write(image, "PNG", outPath.toFile())
-            return "OK|ui=${bar25.ui::class.java.name}|frame=${frame.width}x${frame.height}"
-        } finally {
-            layeredPane.remove(banner)
-            layeredPane.repaint()
+    private fun hold(indicator: ProgressIndicator, fraction: Double, text: String) {
+        indicator.isIndeterminate = false
+        indicator.fraction = fraction
+        indicator.text = text
+        val deadline = System.currentTimeMillis() + HOLD_MS
+        while (!releaseTasks.get() && System.currentTimeMillis() < deadline) {
+            if (indicator.isCanceled) return
+            Thread.sleep(200)
         }
     }
 
-    private fun buildPreviewBanner(
-        bar25: JProgressBar,
-        bar65: JProgressBar,
-        barIndeterminate: JProgressBar,
-    ): JComponent {
-        val theme = BrandThemeHolder.theme
-        return JPanel(BorderLayout()).apply {
-            isOpaque = true
-            background = theme.trackColor.darker()
-            border = JBUI.Borders.compound(
-                JBUI.Borders.customLine(theme.borderColor, 1),
-                JBUI.Borders.empty(12, 16),
-            )
-            val stack = JPanel(GridLayout(4, 1, 0, JBUI.scale(8))).apply {
-                isOpaque = false
-                add(
-                    JLabel("Brand Bar — Live In-IDE UIManager Preview (${theme.name})").apply {
-                        font = font.deriveFont(Font.BOLD, JBUI.scaleFontSize(13f).toFloat())
-                    },
-                )
-                add(labeledRow("Determinate 25%", bar25))
-                add(labeledRow("Determinate 65%", bar65))
-                add(labeledRow("Indeterminate", barIndeterminate))
+    private fun mentions(title: String, texts: List<String>, needle: String): Boolean =
+        title.contains(needle) || texts.any { it.contains(needle) }
+
+    private fun recordSurfaces(
+        root: Component,
+        windowTitle: String,
+        surfaces: MutableList<String>,
+        onBars: (brand: Int, bad: Int) -> Unit,
+    ) {
+        var brand = 0
+        var bad = 0
+        collectSurfaces(root, windowTitle) { component, description ->
+            if (surfaces.size < MAX_SURFACES && description !in surfaces) {
+                surfaces += description
             }
-            add(stack, BorderLayout.CENTER)
+            if (component is JProgressBar) {
+                if (component.ui is BrandProgressBarUI) brand += 1 else bad += 1
+            }
         }
+        onBars(brand, bad)
     }
 
-    private fun labeledRow(caption: String, bar: JProgressBar): JPanel =
-        JPanel(BorderLayout(JBUI.scale(12), 0)).apply {
-            isOpaque = false
-            add(
-                JLabel(caption).apply {
-                    preferredSize = Dimension(JBUI.scale(135), JBUI.scale(26))
-                },
-                BorderLayout.WEST,
-            )
-            add(bar, BorderLayout.CENTER)
+    private fun findTextComponent(root: Component, needle: String): Component? {
+        val text = when (root) {
+            is JLabel -> root.text
+            is JProgressBar -> if (root.isStringPainted) root.string else null
+            else -> null
         }
+        if (text?.contains(needle) == true) return root
+        if (root is Container) {
+            for (child in root.components) {
+                findTextComponent(child, needle)?.let { return it }
+            }
+        }
+        return null
+    }
 
-    private fun layoutRecursively(component: Component) {
-        component.doLayout()
+    private fun ancestor(component: Component, levels: Int): Component {
+        var current = component
+        repeat(levels) {
+            current = current.parent ?: return current
+        }
+        return current
+    }
+
+    private fun parentChain(component: Component?): String {
+        if (component == null) return "none"
+        val names = mutableListOf<String>()
+        var current: Component? = component
+        repeat(10) {
+            val node = current ?: return@repeat
+            names += node.javaClass.name
+            current = node.parent
+        }
+        return names.joinToString(">")
+    }
+
+    private fun collectSurfaces(
+        component: Component,
+        windowTitle: String,
+        onSurface: (Component, String) -> Unit,
+    ) {
+        if (!component.isShowing) return
+        when (component) {
+            is JProgressBar -> onSurface(
+                component,
+                "$windowTitle|JProgressBar|${component.ui?.javaClass?.name}",
+            )
+            else -> {
+                val type = component.javaClass.name
+                if (type.contains("Progress")) {
+                    onSurface(component, "$windowTitle|$type|not-jprogressbar")
+                }
+            }
+        }
         if (component is Container) {
             for (child in component.components) {
-                layoutRecursively(child)
+                collectSurfaces(child, windowTitle, onSurface)
             }
         }
+    }
+
+    private fun collectTexts(component: Component, into: MutableList<String>) {
+        when (component) {
+            is JLabel -> component.text?.let { into += it }
+            is JProgressBar -> if (component.isStringPainted) component.string?.let { into += it }
+        }
+        if (component is Container) {
+            for (child in component.components) {
+                collectTexts(child, into)
+            }
+        }
+    }
+
+    private fun windowTitle(window: Window): String = when (window) {
+        is Frame -> window.title ?: window.javaClass.name
+        is Dialog -> window.title ?: window.javaClass.name
+        else -> window.javaClass.name
+    }
+
+    private fun writeScreen(outputPngPath: String): String {
+        val bounds = GraphicsEnvironment.getLocalGraphicsEnvironment()
+            .defaultScreenDevice
+            .defaultConfiguration
+            .bounds
+        val capture = Robot().createScreenCapture(bounds)
+        val outPath = Path.of(outputPngPath)
+        outPath.parent?.let { Files.createDirectories(it) }
+        ImageIO.write(capture, "PNG", outPath.toFile())
+        return "${capture.width}x${capture.height}"
     }
 }

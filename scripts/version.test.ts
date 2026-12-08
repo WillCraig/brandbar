@@ -1,12 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { execSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   computeLandingPatch,
   computePatch,
   computeVersion,
+  findHardcodedVersionStrings,
   firstParentCount,
   isCommitOnMainChain,
   isValidVersion,
@@ -218,6 +219,64 @@ describe("detached HEAD version", () => {
       git(dir, `checkout --detach ${mergeTip}`);
       expect(isCommitOnMainChain({ cwd: dir, mainRef: "main" })).toBe(true);
       expect(resolveVersion({ cwd: dir, mainRef: "main" })).toBe("0.1.3");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("hardcoded version scan", () => {
+  function writeKotlin(dir: string, text: string): void {
+    mkdirSync(join(dir, "src", "main", "kotlin"), { recursive: true });
+    writeFileSync(join(dir, "src", "main", "kotlin", "Foo.kt"), text);
+  }
+
+  function writePluginXml(dir: string, text: string): void {
+    mkdirSync(join(dir, "src", "main", "resources", "META-INF"), { recursive: true });
+    writeFileSync(join(dir, "src", "main", "resources", "META-INF", "plugin.xml"), text);
+  }
+
+  it("allows version numbers inside historical change-notes entries", () => {
+    const dir = mkdtempSync(join(tmpdir(), "brandbar-version-"));
+    try {
+      writePluginXml(
+        dir,
+        [
+          "<idea-plugin>",
+          "    <change-notes><![CDATA[",
+          "        <ul>",
+          "            <li>0.1.0 — first shipped release.</li>",
+          "        </ul>",
+          "    ]]></change-notes>",
+          "</idea-plugin>",
+          "",
+        ].join("\n"),
+      );
+      expect(findHardcodedVersionStrings(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("flags a hardcoded version in Kotlin source", () => {
+    const dir = mkdtempSync(join(tmpdir(), "brandbar-version-"));
+    try {
+      writeKotlin(dir, "const val VERSION = \"0.1.30\"\n");
+      const hits = findHardcodedVersionStrings(dir);
+      expect(hits).toHaveLength(1);
+      expect(hits[0]).toContain("Foo.kt");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("flags a version in plugin.xml outside change-notes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "brandbar-version-"));
+    try {
+      writePluginXml(dir, '<idea-plugin version="0.1.5">\n    <change-notes><![CDATA[<ul><li>0.1.0 — first release.</li></ul>]]></change-notes>\n</idea-plugin>\n');
+      const hits = findHardcodedVersionStrings(dir);
+      expect(hits).toHaveLength(1);
+      expect(hits[0]).toContain("plugin.xml");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

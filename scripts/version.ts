@@ -200,24 +200,38 @@ export function getAppVersion(): string {
   return resolveVersion();
 }
 
+/**
+ * Hardcoded version strings that would bypass the git computation.
+ * Kotlin sources must never carry a version number. plugin.xml may carry
+ * historical release numbers inside <change-notes> entries (those describe
+ * what shipped), but a version anywhere else in plugin.xml is a hit.
+ */
 export function findHardcodedVersionStrings(cwd?: string): string[] {
-  const root = join(cwd ?? process.cwd(), "src", "main", "kotlin");
+  const root = cwd ?? process.cwd();
   const hits: string[] = [];
-  if (!existsSync(root)) return hits;
-  const files: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir)) {
-      const full = join(dir, entry);
-      const st = statSync(full);
-      if (st.isDirectory()) walk(full);
-      else if (full.endsWith(".kt")) files.push(full);
-    }
-  };
-  walk(root);
   const pattern = /\bv?\d+\.\d+\.\d+\b/;
-  for (const file of files) {
-    const text = readFileSync(file, "utf8");
-    if (pattern.test(text)) hits.push(file);
+
+  const kotlinRoot = join(root, "src", "main", "kotlin");
+  if (existsSync(kotlinRoot)) {
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        const st = statSync(full);
+        if (st.isDirectory()) walk(full);
+        else if (full.endsWith(".kt")) files.push(full);
+      }
+    };
+    walk(kotlinRoot);
+    for (const file of files) {
+      if (pattern.test(readFileSync(file, "utf8"))) hits.push(file);
+    }
+  }
+
+  const pluginXml = join(root, "src", "main", "resources", "META-INF", "plugin.xml");
+  if (existsSync(pluginXml)) {
+    const withoutHistory = readFileSync(pluginXml, "utf8").replace(/<change-notes>[\s\S]*?<\/change-notes>/g, "");
+    if (pattern.test(withoutHistory)) hits.push(pluginXml);
   }
   return hits;
 }

@@ -52,11 +52,33 @@ dependencies {
 
 val verifierChannel = providers.gradleProperty("brandbar.verifierChannel").orElse("stable")
 
+// Versioning (hard rule, see AGENTS.md): PATCH comes from git —
+// scripts/version.ts is the CI checker, and the same first-parent formula
+// is computed here (via the BrandVersionSource value source) so the
+// packaged plugin carries the git-derived version without a Bun
+// dependency. MAJOR.MINOR and the baseline live in gradle.properties;
+// PATCH is never hand-edited. The value source runs when the version is
+// queried, so the configuration cache can never serve a version computed
+// at a previous commit.
+val computedPluginVersion: Provider<String> = providers.of(BrandVersionSource::class) {
+    parameters {
+        projectDir.set(rootProject.projectDir)
+        baselineCommit.set(providers.gradleProperty("brandbar.version.baseline.commit"))
+        startingPatch.set(providers.gradleProperty("brandbar.version.baseline.startingPatch"))
+        version.set(providers.gradleProperty("version"))
+    }
+}
+
+// The distribution zip name follows the same computed version.
+tasks.named<BuildPluginTask>("buildPlugin") {
+    archiveVersion.convention(computedPluginVersion)
+}
+
 intellijPlatform {
     pluginConfiguration {
         id.set(providers.gradleProperty("brandbar.plugin.id"))
         name.set(providers.gradleProperty("brandbar.plugin.name"))
-        version = providers.gradleProperty("version")
+        version = computedPluginVersion
         vendor {
             name.set(providers.gradleProperty("brandbar.plugin.vendor"))
             email.set(providers.gradleProperty("brandbar.plugin.vendorEmail"))

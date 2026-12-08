@@ -11,7 +11,7 @@
 
     <change-notes><![CDATA[
         <ul>
-            <li>0.1.0 — Brandable determinate and indeterminate <code>ProgressBarUI</code> driven entirely by <code>src/main/resources/brand/</code>, with JBUI HiDPI scaling, unit tests, and headless CI screenshot rendering.</li>
+            <li>0.1.30 — Brandable determinate and indeterminate <code>ProgressBarUI</code> driven entirely by <code>src/main/resources/brand/</code>, with JBUI HiDPI scaling, unit tests, and headless CI screenshot rendering.</li>
         </ul>
     ]]></change-notes>
 

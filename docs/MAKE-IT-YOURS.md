@@ -9,6 +9,7 @@ the files under `src/main/resources/brand/`, rebuild, and install.
 src/main/resources/brand/
 ├── theme.json        # colors, dimensions, indeterminate animation
 ├── runner.svg        # runner graphic (.svg or .png; PNG may add runner@2x.png)
+├── runner-*.svg      # optional animation frames listed in runnerFrames (same canvas size)
 ├── runner-left.svg   # optional dedicated reverse runner for BOUNCE mode
 └── trail.png         # optional tiled trail pattern (optional trail@2x.png)
 ```
@@ -27,8 +28,10 @@ src/main/resources/brand/
 | Field | Meaning |
 | --- | --- |
 | `name` | Display name used in screenshot sheets and diagnostics. |
-| `runnerImage` | Runner file (required). |
-| `reverseRunnerImage` | Optional left-moving runner; if null and `flipRunnerOnReverse` is true, the runner is mirrored instead. |
+| `runnerImage` | Runner file (required, also when frames animate — point it at the first frame). |
+| `runnerFrames` | Optional frame files, painted in order and wrapping; null/absent (default) paints the one static `runnerImage` exactly as before. |
+| `frameDurationMs` (8–1000) | Ms per frame, advanced by the existing indeterminate timer; requires `runnerFrames`. Null advances one frame per `frameIntervalMs` tick. |
+| `reverseRunnerImage` | Optional left-moving runner; if null and `flipRunnerOnReverse` is true, the runner (or current frame) is mirrored instead. A dedicated reverse runner replaces animated frames on the leftward leg. |
 | `flipRunnerOnReverse` | Mirror the runner when it bounces back left. Set false for text logos. |
 | `trailImage` / `trailColors` / `trailStyle` | Trail tile and/or `#RRGGBB`/`#AARRGGBB` colors, as `STRIPES` or `GRADIENT`. |
 | `trackColor` / `borderColor` | Unfilled track and 1px border colors. |

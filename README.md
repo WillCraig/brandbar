@@ -54,6 +54,7 @@ A fork only needs to edit files in **`src/main/resources/brand/`** to reskin the
 src/main/resources/brand/
 ├── theme.json        # Colors, dimensions, and indeterminate animation settings
 ├── runner.svg        # Forward runner graphic (.svg or .png)
+├── runner-1.svg      # Optional animation frames when "runnerFrames" is set (runner-2.svg, …)
 ├── runner.png        # Optional raster alternative (automatically paired with runner@2x.png)
 ├── runner@2x.png     # Optional 2x HiDPI companion when using raster PNGs
 ├── trail.png         # Optional horizontally tiled trail overlay/pattern
@@ -64,6 +65,7 @@ src/main/resources/brand/
 
 1. **Replace the runner graphic:**
    - Drop your logo or mascot into `src/main/resources/brand/` as an `.svg` (for example `runner.svg`) or `.png` (`runner.png`, plus `runner@2x.png` for HiDPI displays) and point `"runnerImage"` in `theme.json` at that filename.
+   - Optionally animate it: add the frame files and list them in `"runnerFrames"` (in paint order) with `"frameDurationMs"`. `"runnerImage"` stays required — point it at the first frame's file and keep every frame on the same canvas size. Frames advance from the existing indeterminate timer (no extra timer), wrap back to the first frame, and follow the same reverse rules as the single runner: a dedicated `"reverseRunnerImage"` replaces them on the leftward leg, otherwise the current frame is mirrored when `"flipRunnerOnReverse"` is true (each flipped form is cached separately, like every other size). Rendered sprites are cached as bitmaps keyed by size, user scale, and flip, so repainting never re-renders an SVG. A folder without `"runnerFrames"` paints its one static runner identically to before.
 2. **Configure reverse motion (optional):**
    - In `"BOUNCE"` indeterminate mode, the runner reverses direction from right to left.
    - By default (`"flipRunnerOnReverse": true` and `"reverseRunnerImage": null`), Brand Bar horizontally mirrors `"runnerImage"` when moving left.
@@ -81,8 +83,10 @@ src/main/resources/brand/
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | `string` | `"Brand Bar"` | Display name shown in headless review sheets and diagnostics (non-blank). |
-| `runnerImage` | `string` | *(required)* | Relative filename inside `src/main/resources/brand/` (`.svg` or `.png`). |
-| `reverseRunnerImage` | `string \| null` | `null` | Optional left-moving runner asset used during `"BOUNCE"` return travel. |
+| `runnerImage` | `string` | *(required)* | Relative filename inside `src/main/resources/brand/` (`.svg` or `.png`). Still required when `runnerFrames` is set; point it at the first frame's file. |
+| `runnerFrames` | `string[] \| null` | `null` | Optional animation frames (relative `.svg`/`.png` filenames, painted in order, wrapping). Non-empty when present. `null`/absent keeps the single static `runnerImage`, so existing folders paint identically. |
+| `frameDurationMs` | `int \| null` | `null` | How long each frame shows (`8..1000`); requires `runnerFrames`. `null` advances one frame per `frameIntervalMs` tick; larger values advance every `ceil(frameDurationMs / frameIntervalMs)` ticks of the existing animation timer. |
+| `reverseRunnerImage` | `string \| null` | `null` | Optional left-moving runner asset used during `"BOUNCE"` return travel. When set, it replaces the animated frames on the leftward leg. |
 | `flipRunnerOnReverse` | `boolean` | `true` | Mirror `runnerImage` horizontally when moving left and `reverseRunnerImage` is `null`. |
 | `trailImage` | `string \| null` | `null` | Optional tile graphic drawn across the filled progress trail. |
 | `trailColors` | `string[]` | `[]` | Hex colors (`#RRGGBB` or `#AARRGGBB`) painted along the trail. |
@@ -132,7 +136,7 @@ Every CI run executes on GitHub-hosted `ubuntu-latest` runners (`.github/workflo
 
 | Output | Local path | GitHub Actions artifact |
 | --- | --- | --- |
-| Headless Java2D renders (0%, 25%, 50%, 75%, 100%, indeterminate bounce & travel frames, plus composite `brandbar-overview.png`). `renderScreenshots` also writes `on-fill-000.png`, `on-fill-050.png`, `on-fill-100.png`, and `string-themed.png`; those cards stay off the overview sheet. A theme with both `light` and `dark` adds `scheme-light.png` and `scheme-dark.png` to that sheet. | `build/reports/screenshots/*.png` | `brandbar-screenshots` |
+| Headless Java2D renders (0%, 25%, 50%, 75%, 100%, indeterminate bounce & travel frames, plus composite `brandbar-overview.png`). `renderScreenshots` also writes `on-fill-000.png`, `on-fill-050.png`, `on-fill-100.png`, and `string-themed.png`; those cards stay off the overview sheet. A theme with both `light` and `dark` adds `scheme-light.png` and `scheme-dark.png` to that sheet; a theme with `runnerFrames` adds one `runner-frame-<index>.png` card per frame, on the overview sheet too. | `build/reports/screenshots/*.png` | `brandbar-screenshots` |
 | Example-theme renders (every `examples/themes/*` theme at 0/25/50/75/100% plus indeterminate, plus `gallery-overview.png`) | `build/reports/example-screenshots/**` | `brandbar-example-screenshots` |
 | Live booted IntelliJ IDEA screenshots of a modal task and a background task (`BrandIdeSmokeTest` under Xvfb) | `build/reports/ide-screenshots/in-ide-brandbar.png`, `build/reports/ide-screenshots/in-ide-brandbar-background.png` | `brandbar-ide-screenshot` |
 | Plugin Verifier compatibility reports (stable & EAP) | `build/reports/pluginVerifier/**` | `plugin-verifier-stable`, `plugin-verifier-eap` |

@@ -111,6 +111,73 @@ class BrandScreenshotRendererTest {
         }
     }
 
+    @Test
+    fun animatedThemeWritesOneCardPerFrameIndexShowingThatFrame() {
+        val dir = Files.createTempDirectory("brandbar-screenshot-frames")
+        val outputDir = Files.createTempDirectory("brandbar-screenshot-frame-cards")
+        try {
+            val frameColors = listOf(
+                Color(0xDC, 0x26, 0x26),
+                Color(0x16, 0xA3, 0x4A),
+                Color(0x25, 0x63, 0xEB),
+            )
+            frameColors.forEachIndexed { index, color ->
+                val image = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+                image.createGraphics().also { g ->
+                    g.color = color
+                    g.fillRect(0, 0, 16, 16)
+                    g.dispose()
+                }
+                ImageIO.write(image, "PNG", dir.resolve("frame-$index.png").toFile())
+            }
+            Files.writeString(
+                dir.resolve("theme.json"),
+                """
+                {
+                  "name": "Animated Cards",
+                  "runnerImage": "frame-0.png",
+                  "runnerFrames": ["frame-0.png", "frame-1.png", "frame-2.png"],
+                  "frameDurationMs": 32,
+                  "trailColors": ["#222222", "#333333"],
+                  "trackColor": "#111827",
+                  "borderColor": "#374151",
+                  "barHeightPx": 20,
+                  "trailHeightPx": 10,
+                  "cornerRadiusPx": 4,
+                  "frameIntervalMs": 32,
+                  "stepPx": 4
+                }
+                """.trimIndent(),
+            )
+            val theme = BrandThemeLoader.loadFromDirectory(dir)
+            assertEquals(
+                listOf("runner-frame-0.png", "runner-frame-1.png", "runner-frame-2.png"),
+                BrandScreenshotRenderer.runnerFrameSpecs(theme).map { it.fileName },
+            )
+
+            val written = BrandScreenshotRenderer.renderAll(outputDir, theme)
+            assertEquals(14, written.size)
+            val byName = written.associateBy { it.fileName.toString() }
+            frameColors.forEachIndexed { index, color ->
+                val card = ImageIO.read(byName.getValue("runner-frame-$index.png").toFile())
+                assertTrue("frame $index card should show its runner", containsColor(card, color))
+                frameColors.forEachIndexed { otherIndex, other ->
+                    if (otherIndex != index) {
+                        assertFalse(
+                            "frame $index card must not show frame $otherIndex's runner",
+                            containsColor(card, other),
+                        )
+                    }
+                }
+            }
+            // A theme without frames gets no frame cards.
+            assertTrue(BrandScreenshotRenderer.runnerFrameSpecs(BrandThemeLoader.loadBundled()).isEmpty())
+        } finally {
+            dir.toFile().deleteRecursively()
+            outputDir.toFile().deleteRecursively()
+        }
+    }
+
     private fun containsColor(image: BufferedImage, target: Color): Boolean {
         for (y in 0 until image.height) {
             for (x in 0 until image.width) {

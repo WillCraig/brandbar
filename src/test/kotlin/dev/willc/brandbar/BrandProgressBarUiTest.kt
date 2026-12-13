@@ -1,6 +1,7 @@
 package dev.willc.brandbar
 
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -130,6 +131,124 @@ class BrandProgressBarUiTest {
         } finally {
             customDir.toFile().deleteRecursively()
         }
+    }
+
+    @Test
+    fun threeFrameRunnerChangesOnConsecutiveStepAnimationTicks() {
+        val dir = writeAnimatedThemeDir(frameDurationMs = 32)
+        try {
+            val theme = BrandThemeLoader.loadFromDirectory(dir)
+            val ui = BrandProgressBarUI { theme }
+            val bar = indeterminateBar(ui)
+            val frameColors = listOf(
+                Color(0xDC, 0x26, 0x26),
+                Color(0x16, 0xA3, 0x4A),
+                Color(0x25, 0x63, 0xEB),
+            )
+
+            val renders = mutableListOf<BufferedImage>()
+            for (expectedIndex in listOf(0, 1, 2, 0)) {
+                assertEquals(expectedIndex, ui.runnerFrameIndex)
+                val render = paintComponent(bar, scale = 1.0)
+                renders += render
+                val expectedColor = frameColors[expectedIndex]
+                assertTrue(
+                    "tick for frame $expectedIndex should show its runner color",
+                    containsColor(render, expectedColor),
+                )
+                for ((index, other) in frameColors.withIndex()) {
+                    if (index != expectedIndex) {
+                        assertFalse(
+                            "tick for frame $expectedIndex must not show frame $index's runner",
+                            containsColor(render, other),
+                        )
+                    }
+                }
+                ui.stepAnimation()
+            }
+            for (i in 1 until renders.size) {
+                assertFalse("consecutive ticks must not paint identically", imagesEqual(renders[i], renders[i - 1]))
+            }
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun frameDurationGatesAdvancementAcrossTimerTicks() {
+        val dir = writeAnimatedThemeDir(frameDurationMs = 96)
+        try {
+            val theme = BrandThemeLoader.loadFromDirectory(dir)
+            val ui = BrandProgressBarUI { theme }
+            val bar = indeterminateBar(ui)
+            val red = Color(0xDC, 0x26, 0x26)
+            val green = Color(0x16, 0xA3, 0x4A)
+
+            // frameIntervalMs is 32, so a 96ms frame lasts three ticks.
+            assertTrue(containsColor(paintComponent(bar, scale = 1.0), red))
+            ui.stepAnimation()
+            assertEquals(0, ui.runnerFrameIndex)
+            assertTrue(containsColor(paintComponent(bar, scale = 1.0), red))
+            ui.stepAnimation()
+            assertEquals(0, ui.runnerFrameIndex)
+            assertTrue(containsColor(paintComponent(bar, scale = 1.0), red))
+            ui.stepAnimation()
+            assertEquals(1, ui.runnerFrameIndex)
+            val advanced = paintComponent(bar, scale = 1.0)
+            assertTrue(containsColor(advanced, green))
+            assertFalse(containsColor(advanced, red))
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun staticRunnerStaysOnFrameZeroAcrossStepAnimationTicks() {
+        val theme = BrandThemeLoader.loadBundled()
+        val ui = BrandProgressBarUI { theme }
+        indeterminateBar(ui)
+        repeat(5) { ui.stepAnimation() }
+        assertEquals(0, ui.runnerFrameIndex)
+    }
+
+    private fun writeAnimatedThemeDir(frameDurationMs: Int): java.nio.file.Path {
+        val dir = Files.createTempDirectory("brandbar-animated-ui")
+        val frameColors = listOf(
+            Color(0xDC, 0x26, 0x26),
+            Color(0x16, 0xA3, 0x4A),
+            Color(0x25, 0x63, 0xEB),
+        )
+        frameColors.forEachIndexed { index, color ->
+            val image = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            image.createGraphics().also { g ->
+                g.color = color
+                g.fillRect(0, 0, 16, 16)
+                g.dispose()
+            }
+            ImageIO.write(image, "PNG", dir.resolve("frame-$index.png").toFile())
+        }
+        Files.writeString(
+            dir.resolve("theme.json"),
+            """
+            {
+              "name": "Animated UI",
+              "runnerImage": "frame-0.png",
+              "runnerFrames": ["frame-0.png", "frame-1.png", "frame-2.png"],
+              "frameDurationMs": $frameDurationMs,
+              "trailColors": ["#222222", "#333333"],
+              "trackColor": "#111827",
+              "borderColor": "#374151",
+              "barHeightPx": 20,
+              "trailHeightPx": 10,
+              "cornerRadiusPx": 4,
+              "indeterminateMode": "BOUNCE",
+              "frameIntervalMs": 32,
+              "stepPx": 4,
+              "indeterminateSegmentRatio": 0.35
+            }
+            """.trimIndent(),
+        )
+        return dir
     }
 
     @Test

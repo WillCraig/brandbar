@@ -384,6 +384,204 @@ class BrandThemeTest {
     }
 
     @Test
+    fun bundledAndExplicitNullRunnerFramesStayStatic() {
+        val bundled = BrandThemeLoader.loadBundled()
+        assertNull(bundled.runnerFrames)
+        assertNull(bundled.frameDurationMs)
+        assertFalse(bundled.hasAnimatedRunner)
+
+        val explicitNulls = loadFromBytes(
+            (
+                """{"name":"Static","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                    """"runnerFrames":null,"frameDurationMs":null}"""
+                ).toByteArray(StandardCharsets.UTF_8),
+        )
+        assertNull(explicitNulls.runnerFrames)
+        assertNull(explicitNulls.frameDurationMs)
+        assertFalse(explicitNulls.hasAnimatedRunner)
+    }
+
+    @Test
+    fun loadsThreeRunnerFramesAndPaintsThemByIndex() {
+        val dir = Files.createTempDirectory("brandbar-runner-frames")
+        try {
+            writeSolidPng(dir.resolve("frame-0.png"), 16, 16, Color(0xDC, 0x26, 0x26))
+            writeSolidPng(dir.resolve("frame-1.png"), 16, 16, Color(0x16, 0xA3, 0x4A))
+            writeSolidPng(dir.resolve("frame-2.png"), 16, 16, Color(0x25, 0x63, 0xEB))
+            Files.writeString(
+                dir.resolve("theme.json"),
+                """
+                {
+                  "name": "Animated",
+                  "runnerImage": "frame-0.png",
+                  "runnerFrames": ["frame-0.png", "frame-1.png", "frame-2.png"],
+                  "frameDurationMs": 96,
+                  "trailColors": ["#112233"]
+                }
+                """.trimIndent(),
+            )
+
+            val theme = BrandThemeLoader.loadFromDirectory(dir)
+            assertEquals(3, theme.runnerFrames?.size)
+            assertEquals(96, theme.frameDurationMs)
+            assertTrue(theme.hasAnimatedRunner)
+
+            fun paintedCenter(frameIndex: Int): Int {
+                val canvas = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+                val g = canvas.createGraphics()
+                try {
+                    theme.paintRunner(g, 0, 0, 16, 16, TravelDirection.RIGHT, frameIndex = frameIndex)
+                } finally {
+                    g.dispose()
+                }
+                return canvas.getRGB(8, 8)
+            }
+
+            assertEquals(Color(0xDC, 0x26, 0x26).rgb, paintedCenter(0))
+            assertEquals(Color(0x16, 0xA3, 0x4A).rgb, paintedCenter(1))
+            assertEquals(Color(0x25, 0x63, 0xEB).rgb, paintedCenter(2))
+            // Indices wrap, including negative ones.
+            assertEquals(Color(0xDC, 0x26, 0x26).rgb, paintedCenter(3))
+            assertEquals(Color(0x25, 0x63, 0xEB).rgb, paintedCenter(-1))
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun animatedRunnerFlipsCurrentFrameOnReverseAndDedicatedReverseWins() {
+        val dir = Files.createTempDirectory("brandbar-runner-frames-reverse")
+        try {
+            val asymmetric = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            for (y in 0 until 16) {
+                for (x in 0 until 16) {
+                    val color = if (x < 8) Color(0xDC, 0x26, 0x26) else Color(0x06, 0xB6, 0xD4)
+                    asymmetric.setRGB(x, y, color.rgb)
+                }
+            }
+            ImageIO.write(asymmetric, "PNG", dir.resolve("asym.png").toFile())
+            writeSolidPng(dir.resolve("reverse.png"), 16, 16, Color(0x16, 0xA3, 0x4A))
+            Files.writeString(
+                dir.resolve("theme.json"),
+                """
+                {
+                  "name": "Animated Reverse",
+                  "runnerImage": "asym.png",
+                  "runnerFrames": ["asym.png"],
+                  "reverseRunnerImage": "reverse.png",
+                  "flipRunnerOnReverse": true,
+                  "trailColors": ["#112233"]
+                }
+                """.trimIndent(),
+            )
+            val theme = BrandThemeLoader.loadFromDirectory(dir)
+
+            fun paint(direction: TravelDirection): BufferedImage {
+                val canvas = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+                val g = canvas.createGraphics()
+                try {
+                    theme.paintRunner(g, 0, 0, 16, 16, direction, frameIndex = 0)
+                } finally {
+                    g.dispose()
+                }
+                return canvas
+            }
+
+            // Right: the frame as authored. Left: the dedicated reverse runner wins.
+            assertEquals(Color(0xDC, 0x26, 0x26).rgb, paint(TravelDirection.RIGHT).getRGB(2, 8))
+            assertEquals(Color(0x16, 0xA3, 0x4A).rgb, paint(TravelDirection.LEFT).getRGB(8, 8))
+
+            // Without a dedicated reverse runner the current frame flips.
+            val flipped = theme.copy(reverseRunner = null)
+            val leftCanvas = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            val g = leftCanvas.createGraphics()
+            try {
+                flipped.paintRunner(g, 0, 0, 16, 16, TravelDirection.LEFT, frameIndex = 0)
+            } finally {
+                g.dispose()
+            }
+            assertEquals(Color(0x06, 0xB6, 0xD4).rgb, leftCanvas.getRGB(2, 8))
+            assertEquals(Color(0xDC, 0x26, 0x26).rgb, leftCanvas.getRGB(13, 8))
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun invalidRunnerFramesAndFrameDurationAreRejected() {
+        val empty = loadFailure(
+            """{"name":"EmptyFrames","runnerImage":"runner.png","trailColors":["#112233"],"runnerFrames":[]}""",
+        )
+        assertTrue(empty.message, empty.message!!.contains("runnerFrames"))
+        assertTrue(empty.message, empty.message!!.contains("empty"))
+
+        val orphanDuration = loadFailure(
+            """{"name":"OrphanDuration","runnerImage":"runner.png","trailColors":["#112233"],"frameDurationMs":32}""",
+        )
+        assertTrue(orphanDuration.message, orphanDuration.message!!.contains("frameDurationMs"))
+        assertTrue(orphanDuration.message, orphanDuration.message!!.contains("requires 'runnerFrames'"))
+
+        for (duration in listOf(7, 1001)) {
+            val outOfRange = loadFailure(
+                """{"name":"BadDuration","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                    """"runnerFrames":["runner.png"],"frameDurationMs":$duration}""",
+            )
+            assertTrue(outOfRange.message, outOfRange.message!!.contains("frameDurationMs"))
+            assertTrue(outOfRange.message, outOfRange.message!!.contains("between 8 and 1000"))
+        }
+
+        val fractional = loadFailure(
+            """{"name":"FractionalDuration","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"runnerFrames":["runner.png"],"frameDurationMs":32.5}""",
+        )
+        assertTrue(fractional.message, fractional.message!!.contains("frameDurationMs"))
+        assertTrue(fractional.message, fractional.message!!.contains("must be an integer"))
+
+        val missingFrame = loadFailure(
+            """{"name":"MissingFrame","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"runnerFrames":["runner.png","missing-frame.png"],"frameDurationMs":32}""",
+        )
+        assertTrue(missingFrame.message, missingFrame.message!!.contains("runnerFrames[1]"))
+        assertTrue(missingFrame.message, missingFrame.message!!.contains("missing-frame.png"))
+
+        val blankFrame = loadFailure(
+            """{"name":"BlankFrame","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"runnerFrames":["runner.png"," "],"frameDurationMs":32}""",
+        )
+        assertTrue(blankFrame.message, blankFrame.message!!.contains("blank"))
+
+        val nonStringFrame = loadFailure(
+            """{"name":"NumericFrame","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"runnerFrames":[123],"frameDurationMs":32}""",
+        )
+        assertTrue(nonStringFrame.message, nonStringFrame.message!!.contains("runnerFrames"))
+        assertTrue(nonStringFrame.message, nonStringFrame.message!!.contains("must be a string"))
+
+        val stringInsteadOfList = loadFailure(
+            """{"name":"StringFrames","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"runnerFrames":"runner.png","frameDurationMs":32}""",
+        )
+        assertTrue(
+            stringInsteadOfList.message,
+            stringInsteadOfList.message!!.contains("array of strings or null"),
+        )
+
+        // Frames are a top-level animation sequence, not a per-scheme palette field.
+        val paletteFrame = loadFailure(
+            """{"name":"PaletteFrame","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"dark":{"runnerFrames":["runner.png"]}}""",
+        )
+        assertTrue(paletteFrame.message, paletteFrame.message!!.contains("runnerFrames"))
+        assertTrue(paletteFrame.message, paletteFrame.message!!.contains("theme.json 'dark'"))
+
+        val singularTypo = loadFailure(
+            """{"name":"FrameTypo","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"runnerFrame":["runner.png"]}""",
+        )
+        assertTrue(singularTypo.message, singularTypo.message!!.contains("did you mean 'runnerFrames'"))
+    }
+
+    @Test
     fun utf8BomPrefixedThemeJsonLoadsWithSameNameAndColors() {
         val json =
             """{"name":"Bom Brand","runnerImage":"runner.png","trailColors":["#112233"],""" +

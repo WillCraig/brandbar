@@ -172,6 +172,94 @@ internal class SvgBrandSprite(
     }
 }
 
+/**
+ * Caches the delegate's rasterised form, keyed by (width, height, user
+ * scale, flip), so a repaint blits a bitmap instead of re-rendering the
+ * source (an SVG document walk per paint). The flipped bitmap is a
+ * separate cache entry, built once by the delegate's own flip handling.
+ *
+ * User scale is the magnitude of the graphics transform's x-axis, the
+ * same measure [RasterBrandSprite.paint] uses to pick its 1x/2x source:
+ * bar painting is uniformly scaled, so this identifies the device-pixel
+ * size the bitmap must be rendered at.
+ */
+internal class CachedBrandSprite(
+    private val delegate: BrandSprite,
+) : BrandSprite {
+    override val logicalWidth: Int
+        get() = delegate.logicalWidth
+
+    override val logicalHeight: Int
+        get() = delegate.logicalHeight
+
+    private data class CacheKey(
+        val width: Int,
+        val height: Int,
+        val userScale: Double,
+        val flipHorizontal: Boolean,
+    )
+
+    // Access-ordered so eviction drops the least recently painted entry.
+    private val cache = LinkedHashMap<CacheKey, BufferedImage>(16, 0.75f, true)
+
+    override fun paint(
+        g: Graphics2D,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+        flipHorizontal: Boolean,
+    ) {
+        if (width <= 0 || height <= 0) return
+        val scale = hypot(g.transform.scaleX, g.transform.shearY)
+        val userScale = if (scale.isFinite() && scale > 0.0) scale else 1.0
+        val image = cachedImage(width, height, userScale, flipHorizontal)
+        val g2 = g.create() as Graphics2D
+        try {
+            g2.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR,
+            )
+            g2.drawImage(image, x, y, width, height, null)
+        } finally {
+            g2.dispose()
+        }
+    }
+
+    private fun cachedImage(
+        width: Int,
+        height: Int,
+        userScale: Double,
+        flipHorizontal: Boolean,
+    ): BufferedImage {
+        val key = CacheKey(width, height, userScale, flipHorizontal)
+        synchronized(cache) {
+            cache[key]?.let { return it }
+        }
+        val built = delegate.toBufferedImage(width, height, userScale, flipHorizontal)
+        synchronized(cache) {
+            cache[key] = built
+            while (cache.size > MAX_CACHE_ENTRIES) {
+                cache.remove(cache.keys.first())
+            }
+        }
+        return built
+    }
+
+    // Fresh image per call, as before: callers own the result, so the
+    // shared cache bitmap is never handed out for mutation.
+    override fun toBufferedImage(
+        width: Int,
+        height: Int,
+        scale: Double,
+        flipHorizontal: Boolean,
+    ): BufferedImage = delegate.toBufferedImage(width, height, scale, flipHorizontal)
+
+    private companion object {
+        const val MAX_CACHE_ENTRIES = 32
+    }
+}
+
 data class BrandTheme(
     val name: String,
     val runner: BrandSprite,
@@ -194,7 +282,14 @@ data class BrandTheme(
     val textColorOnTrail: Color? = null,
     val light: BrandPalette? = null,
     val dark: BrandPalette? = null,
+    // Optional animation sequence. Null (the default) paints the single
+    // static [runner] exactly as before; a list replaces it frame by frame.
+    val runnerFrames: List<BrandSprite>? = null,
+    val frameDurationMs: Int? = null,
 ) {
+    val hasAnimatedRunner: Boolean
+        get() = !runnerFrames.isNullOrEmpty()
+
     fun withScheme(dark: Boolean): BrandTheme {
         val palette = (if (dark) this.dark else light) ?: return this
         return copy(
@@ -213,14 +308,21 @@ data class BrandTheme(
         width: Int,
         height: Int,
         direction: TravelDirection,
+        frameIndex: Int = 0,
     ) {
+        val frames = runnerFrames?.takeIf { it.isNotEmpty() }
+        val frame = frames?.let { it[Math.floorMod(frameIndex, it.size)] }
         when (direction) {
-            TravelDirection.RIGHT -> runner.paint(g, x, y, width, height, flipHorizontal = false)
+            TravelDirection.RIGHT -> (frame ?: runner).paint(
+                g, x, y, width, height, flipHorizontal = false,
+            )
             TravelDirection.LEFT -> {
                 if (reverseRunner != null) {
                     reverseRunner.paint(g, x, y, width, height, flipHorizontal = false)
                 } else {
-                    runner.paint(g, x, y, width, height, flipHorizontal = flipRunnerOnReverse)
+                    (frame ?: runner).paint(
+                        g, x, y, width, height, flipHorizontal = flipRunnerOnReverse,
+                    )
                 }
             }
         }
@@ -281,6 +383,8 @@ object BrandThemeLoader {
     internal val ACCEPTED_TOP_LEVEL_KEYS: Set<String> = setOf(
         "name",
         "runnerImage",
+        "runnerFrames",
+        "frameDurationMs",
         "reverseRunnerImage",
         "flipRunnerOnReverse",
         "trailImage",
@@ -382,6 +486,27 @@ object BrandThemeLoader {
 
         val flipRunnerOnReverse = entries.optionalBoolean("flipRunnerOnReverse") ?: true
 
+        val runnerFrameFiles = entries.optionalNullableStringList("runnerFrames")
+        if (runnerFrameFiles != null && runnerFrameFiles.isEmpty()) {
+            throw BrandThemeException(
+                "Field 'runnerFrames' in theme.json must not be empty when present; " +
+                    "omit it or set it to null to use the static 'runnerImage'",
+            )
+        }
+        if (runnerFrameFiles != null && runnerFrameFiles.any { it.isBlank() }) {
+            throw BrandThemeException("Field 'runnerFrames' in theme.json must not contain blank file names")
+        }
+        val frameDurationMs = entries.optionalNullableInt("frameDurationMs")
+        if (frameDurationMs != null && runnerFrameFiles == null) {
+            throw BrandThemeException("Field 'frameDurationMs' in theme.json requires 'runnerFrames' to be set")
+        }
+        if (frameDurationMs != null && frameDurationMs !in 8..1000) {
+            throw BrandThemeException("Field 'frameDurationMs' ($frameDurationMs) must be between 8 and 1000")
+        }
+        val runnerFrames = runnerFrameFiles?.mapIndexed { index, fileName ->
+            loadSprite(source, fileName, "runnerFrames[$index]")
+        }
+
         val trailImageFile = entries.optionalNullableString("trailImage")
         val trailTile = trailImageFile?.let { loadSprite(source, it, "trailImage") }
 
@@ -463,6 +588,8 @@ object BrandThemeLoader {
             textColorOnTrail = textColorOnTrail,
             light = light,
             dark = dark,
+            runnerFrames = runnerFrames,
+            frameDurationMs = frameDurationMs,
         )
     }
 
@@ -477,7 +604,7 @@ object BrandThemeLoader {
             val size = doc.size()
             val w = size.width.roundToInt().coerceAtLeast(1)
             val h = size.height.roundToInt().coerceAtLeast(1)
-            return SvgBrandSprite(doc, w, h)
+            return CachedBrandSprite(SvgBrandSprite(doc, w, h))
         }
 
         val image1x = decodeRaster(bytes, fileName, fieldName)
@@ -485,7 +612,7 @@ object BrandThemeLoader {
         val image2x = retinaName?.let { candidate ->
             source.readBytesOrNull(candidate)?.let { decodeRaster(it, candidate, "$fieldName@2x") }
         }
-        return RasterBrandSprite(image1x, image2x)
+        return CachedBrandSprite(RasterBrandSprite(image1x, image2x))
     }
 
     private fun decodeRaster(bytes: ByteArray, fileName: String, fieldName: String): BufferedImage {
@@ -639,6 +766,20 @@ object BrandThemeLoader {
         }
     }
 
+    private fun Map<String, JsonValue>.optionalNullableInt(key: String): Int? {
+        return when (val raw = this[key]) {
+            null, JsonValue.JsonNull -> null
+            is JsonValue.JsonNum -> {
+                val intVal = raw.value.toInt()
+                if (raw.value != intVal.toDouble()) {
+                    throw BrandThemeException("Field '$key' in theme.json must be an integer, got ${raw.value}")
+                }
+                intVal
+            }
+            else -> throw BrandThemeException("Field '$key' in theme.json must be an integer or null")
+        }
+    }
+
     private fun Map<String, JsonValue>.optionalDouble(key: String): Double? {
         return when (val raw = this[key]) {
             null, JsonValue.JsonNull -> null
@@ -655,6 +796,17 @@ object BrandThemeLoader {
                     ?: throw BrandThemeException("Element $idx of '$key' in theme.json must be a string")
             }
             else -> throw BrandThemeException("Field '$key' in theme.json must be an array of strings")
+        }
+    }
+
+    private fun Map<String, JsonValue>.optionalNullableStringList(key: String): List<String>? {
+        return when (val raw = this[key]) {
+            null, JsonValue.JsonNull -> null
+            is JsonValue.JsonArr -> raw.items.mapIndexed { idx, item ->
+                (item as? JsonValue.JsonStr)?.value
+                    ?: throw BrandThemeException("Element $idx of '$key' in theme.json must be a string")
+            }
+            else -> throw BrandThemeException("Field '$key' in theme.json must be an array of strings or null")
         }
     }
 

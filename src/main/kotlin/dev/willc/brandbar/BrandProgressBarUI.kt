@@ -26,6 +26,11 @@ class BrandProgressBarUI(
 ) : BasicProgressBarUI() {
     var indeterminateState: IndeterminateState = IndeterminateState()
 
+    // Index into the theme's runnerFrames, advanced by stepAnimation().
+    var runnerFrameIndex: Int = 0
+
+    private var runnerFrameTickCount: Int = 0
+
     private fun activeTheme(): BrandTheme = themeSupplier().withScheme(BrandColorScheme.isDark())
     private var animationTimer: Timer? = null
 
@@ -136,6 +141,27 @@ class BrandProgressBarUI(
             runnerWidthPx = runnerW,
             stepPx = JBUI.scale(theme.stepPx).coerceAtLeast(1),
         )
+        advanceRunnerFrame(theme)
+    }
+
+    // The existing animation timer is the only clock: a frame advances
+    // once frameDurationMs (default: one timer tick) has elapsed.
+    private fun advanceRunnerFrame(theme: BrandTheme) {
+        val frames = theme.runnerFrames?.takeIf { it.isNotEmpty() }
+        if (frames == null || frames.size <= 1) {
+            runnerFrameIndex = 0
+            runnerFrameTickCount = 0
+            return
+        }
+        runnerFrameIndex = Math.floorMod(runnerFrameIndex, frames.size)
+        val intervalMs = theme.frameIntervalMs.coerceIn(8, 1000)
+        val durationMs = (theme.frameDurationMs ?: intervalMs).coerceAtLeast(1)
+        val ticksPerFrame = ((durationMs + intervalMs - 1) / intervalMs).coerceAtLeast(1)
+        runnerFrameTickCount++
+        if (runnerFrameTickCount >= ticksPerFrame) {
+            runnerFrameTickCount = 0
+            runnerFrameIndex = (runnerFrameIndex + 1) % frames.size
+        }
     }
 
     override fun getPreferredSize(c: JComponent?): Dimension {
@@ -337,6 +363,7 @@ class BrandProgressBarUI(
             width = runner.width,
             height = runner.height,
             direction = direction,
+            frameIndex = runnerFrameIndex,
         )
 
         if (bar.isStringPainted) {

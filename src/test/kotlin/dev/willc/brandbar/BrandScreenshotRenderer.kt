@@ -24,6 +24,7 @@ data class ScreenshotSpec(
     val textColor: Color? = null,
     val textColorOnTrail: Color? = null,
     val schemeDark: Boolean? = null,
+    val runnerFrameIndex: Int = 0,
 )
 
 object BrandScreenshotRenderer {
@@ -124,30 +125,45 @@ object BrandScreenshotRenderer {
     }
 
     fun specsFor(theme: BrandTheme): List<ScreenshotSpec> {
-        if (theme.indeterminateMode != IndeterminateMode.TRAVEL && theme.reverseRunner == null) {
-            return defaultSpecs()
-        }
-        val determinate = defaultSpecs().filter { !it.indeterminate }
-        val indeterminate = when (theme.indeterminateMode) {
-            IndeterminateMode.TRAVEL -> defaultSpecs()
-                .filter { it.modeOverride == IndeterminateMode.TRAVEL }
-                .map { it.copy(modeOverride = null) }
-            IndeterminateMode.BOUNCE -> defaultSpecs().filter { it.indeterminate }
-        }
-        val reverse = if (theme.reverseRunner != null) {
-            listOf(
-                ScreenshotSpec(
-                    fileName = "reverse-runner.png",
-                    label = "Reverse runner — facing left",
-                    indeterminate = true,
-                    modeOverride = IndeterminateMode.BOUNCE,
-                    state = IndeterminateState(offsetPx = 140, direction = TravelDirection.LEFT),
-                ),
-            )
+        val base = if (theme.indeterminateMode != IndeterminateMode.TRAVEL && theme.reverseRunner == null) {
+            defaultSpecs()
         } else {
-            emptyList()
+            val determinate = defaultSpecs().filter { !it.indeterminate }
+            val indeterminate = when (theme.indeterminateMode) {
+                IndeterminateMode.TRAVEL -> defaultSpecs()
+                    .filter { it.modeOverride == IndeterminateMode.TRAVEL }
+                    .map { it.copy(modeOverride = null) }
+                IndeterminateMode.BOUNCE -> defaultSpecs().filter { it.indeterminate }
+            }
+            val reverse = if (theme.reverseRunner != null) {
+                listOf(
+                    ScreenshotSpec(
+                        fileName = "reverse-runner.png",
+                        label = "Reverse runner — facing left",
+                        indeterminate = true,
+                        modeOverride = IndeterminateMode.BOUNCE,
+                        state = IndeterminateState(offsetPx = 140, direction = TravelDirection.LEFT),
+                    ),
+                )
+            } else {
+                emptyList()
+            }
+            determinate + indeterminate + reverse
         }
-        return determinate + indeterminate + reverse
+        return base + runnerFrameSpecs(theme)
+    }
+
+    fun runnerFrameSpecs(theme: BrandTheme): List<ScreenshotSpec> {
+        val frames = theme.runnerFrames?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return frames.indices.map { index ->
+            ScreenshotSpec(
+                fileName = "runner-frame-$index.png",
+                label = "Runner frame $index",
+                indeterminate = true,
+                state = IndeterminateState(offsetPx = 160, direction = TravelDirection.RIGHT),
+                runnerFrameIndex = index,
+            )
+        }
     }
 
     fun anchorComparisonSpecs(): List<ScreenshotSpec> {
@@ -274,6 +290,7 @@ object BrandScreenshotRenderer {
 
             val ui = BrandProgressBarUI { theme }.also {
                 it.indeterminateState = spec.state
+                it.runnerFrameIndex = spec.runnerFrameIndex
             }
             val bar = JProgressBar(0, 100).apply {
                 isIndeterminate = spec.indeterminate

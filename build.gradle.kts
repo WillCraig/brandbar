@@ -138,6 +138,12 @@ tasks.named<Test>("test") {
         layout.buildDirectory.dir("reports/screenshots").get().asFile.absolutePath,
     )
     systemProperty("brandbar.examples.dir", rootProject.projectDir.resolve("examples/themes").absolutePath)
+    systemProperty("brandbar.gallery.dir", rootProject.projectDir.resolve("docs/gallery").absolutePath)
+    // GalleryDriftTest and ExampleThemesTest read these trees; declare them as
+    // inputs so a changed PNG or theme re-runs the tests instead of UP-TO-DATE.
+    // fileTree (not inputs.dir) so a fork without docs/gallery still runs.
+    inputs.files(fileTree(rootProject.projectDir.resolve("docs/gallery")))
+    inputs.files(fileTree(rootProject.projectDir.resolve("examples/themes")))
     outputs.dir(layout.buildDirectory.dir("reports/screenshots"))
 }
 

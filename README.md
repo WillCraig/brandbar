@@ -101,6 +101,8 @@ src/main/resources/brand/
 | `textColorOnTrail` | `string \| null` | `null` | Percent text on the filled trail. Null keeps the look-and-feel color. |
 | `light` / `dark` | `object \| null` | `null` | Optional overrides for `trackColor`, `borderColor`, `trailColors`, `textColor`, and `textColorOnTrail`. The object matching the IDE scheme wins; omitted keys keep the flat value. Omit both objects to paint the flat colors in light and dark themes. |
 
+`./gradlew verifyBrandFolders` warns (naming the theme, both colors, and the ratio) when a `trailColors` entry contrasts its `trackColor` by less than 3:1 or `textColor` / `textColorOnTrail` contrasts what it sits on (`trackColor` / each trail color) by less than 4.5:1; that warning is fatal in `check` for the committed bundled and `examples/themes/` folders, while a folder you select with `-Pbrandbar.brandDir=...` stays warning-only.
+
 ## Running tests & verification
 
 Requirements: **JDK 21** (Temurin 21 recommended). Gradle 9.9.2, the version in `gradle/wrapper/gradle-wrapper.properties`, is invoked via `./gradlew`.

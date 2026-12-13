@@ -5,6 +5,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Test
 import java.awt.Color
@@ -12,6 +13,7 @@ import java.awt.Dimension
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermission
 import javax.imageio.ImageIO
 import javax.swing.JProgressBar
 import javax.swing.UIManager
@@ -161,6 +163,74 @@ class BrandBarSettingsTest {
     }
 
     @Test
+    fun nulInBrandDirectoryNotifiesOnceKeepsBundledThemeAndPaints() {
+        val notices = mutableListOf<String>()
+        BrandThemeHolder.failureNotifier = { message -> notices.add(message) }
+
+        BrandBarPreferences.apply(enabled = true, brandDirectory = "bad\u0000directory")
+        BrandBarPreferences.apply(enabled = true, brandDirectory = "bad\u0000directory")
+
+        assertEquals(1, notices.size)
+        assertTrue(notices.single(), notices.single().contains("Brand directory is not a valid path"))
+        assertTrue(notices.single(), notices.single().contains("InvalidPathException"))
+        assertTrue(notices.single(), notices.single().contains("bad"))
+        assertEquals("Brand Bar Placeholder", BrandThemeHolder.theme.name)
+        assertTrue(JProgressBar().ui is BrandProgressBarUI)
+        val image = paint(
+            JProgressBar(0, 100).apply {
+                value = 55
+                size = Dimension(220, 28)
+                preferredSize = size
+            },
+        )
+        assertTrue(containsColor(image, Color(0x0D, 0x94, 0x88)))
+    }
+
+    @Test
+    fun unreadableThemeFileNotifiesOnceKeepsBundledThemeAndPaints() {
+        val dir = tempTheme(
+            """
+            {
+              "name": "Unreadable",
+              "runnerImage": "runner.png",
+              "trailColors": ["#112233"]
+            }
+            """.trimIndent(),
+        )
+        val themeJson = dir.resolve("theme.json")
+        val notices = mutableListOf<String>()
+        BrandThemeHolder.failureNotifier = { message -> notices.add(message) }
+        try {
+            makeUnreadable(themeJson)
+            Assume.assumeFalse(
+                "theme.json is still readable (running as root?)",
+                Files.isReadable(themeJson),
+            )
+
+            BrandBarPreferences.apply(enabled = true, brandDirectory = dir.toString())
+            BrandBarPreferences.apply(enabled = true, brandDirectory = dir.toString())
+
+            assertEquals(1, notices.size)
+            assertTrue(notices.single(), notices.single().contains("AccessDeniedException"))
+            assertTrue(notices.single(), notices.single().contains(dir.toString()))
+            assertTrue(notices.single(), notices.single().contains("theme.json"))
+            assertEquals("Brand Bar Placeholder", BrandThemeHolder.theme.name)
+            assertTrue(JProgressBar().ui is BrandProgressBarUI)
+            val image = paint(
+                JProgressBar(0, 100).apply {
+                    value = 55
+                    size = Dimension(220, 28)
+                    preferredSize = size
+                },
+            )
+            assertTrue(containsColor(image, Color(0x0D, 0x94, 0x88)))
+        } finally {
+            makeReadable(themeJson)
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun directorySettingRejectsAssetNamesThatLeaveTheFolder() {
         val dir = tempTheme(
             """
@@ -235,6 +305,26 @@ class BrandBarSettingsTest {
         assertTrue(xml.contains("""instance="dev.willc.brandbar.BrandBarConfigurable""""))
         assertTrue(xml.contains("""id="dev.willc.brandbar.settings""""))
         assertTrue(xml.contains("""serviceImplementation="dev.willc.brandbar.BrandBarSettings""""))
+    }
+
+    private fun makeUnreadable(path: Path) {
+        try {
+            Files.setPosixFilePermissions(path, emptySet())
+        } catch (_: Exception) {
+            path.toFile().setReadable(false, false)
+        }
+    }
+
+    private fun makeReadable(path: Path) {
+        try {
+            Files.setPosixFilePermissions(
+                path,
+                setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+            )
+        } catch (_: Exception) {
+            path.toFile().setReadable(true, false)
+            path.toFile().setWritable(true, false)
+        }
     }
 
     private fun tempTheme(json: String): Path {

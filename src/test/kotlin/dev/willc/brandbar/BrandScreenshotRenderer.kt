@@ -262,6 +262,15 @@ object BrandScreenshotRenderer {
         return written
     }
 
+    // Pin the label font family by name instead of the logical SANS_SERIF:
+    // fontconfig resolves the logical font to different families per distro
+    // (Liberation Sans where DejaVu is absent, DejaVu Sans on GitHub's ubuntu
+    // runners), which changes every card label's glyphs. Liberation Sans
+    // renders identical glyphs wherever it is installed (and is what the
+    // committed gallery was rendered with); where it is absent Java falls
+    // back and GalleryDriftTest's pixel tolerance absorbs the difference.
+    private const val LABEL_FONT_FAMILY = "Liberation Sans"
+
     // Text AA coverage differs between Temurin (render* tasks) and JBR (tests),
     // so pin AA off + integer metrics for byte-identical renders on either JVM.
     private fun Graphics2D.applyRenderingHints() {
@@ -293,7 +302,7 @@ object BrandScreenshotRenderer {
             g.draw(RoundRectangle2D.Double(0.5, 0.5, logicalW - 1.0, logicalH - 1.0, 14.0, 14.0))
 
             g.color = Color(0xCBD5E1)
-            g.font = Font(Font.SANS_SERIF, Font.BOLD, 12)
+            g.font = Font(LABEL_FONT_FAMILY, Font.BOLD, 12)
             g.drawString(spec.label, CARD_PADDING_X, CARD_PADDING_Y + 11)
 
             val ui = BrandProgressBarUI { theme }.also {
@@ -351,11 +360,11 @@ object BrandScreenshotRenderer {
             g.fillRect(0, 0, totalWidth, totalHeight)
 
             g.color = Color(0xF8, 0xFA, 0xFC)
-            g.font = Font(Font.SANS_SERIF, Font.BOLD, 28)
+            g.font = Font(LABEL_FONT_FAMILY, Font.BOLD, 28)
             g.drawString("Brand Bar — Headless Review Sheet ($themeName)", marginPx, marginPx + 30)
 
             g.color = Color(0x94, 0xA3, 0xB8)
-            g.font = Font(Font.SANS_SERIF, Font.PLAIN, 18)
+            g.font = Font(LABEL_FONT_FAMILY, Font.PLAIN, 18)
             g.drawString(
                 "Determinate (0%–100%) and indeterminate (bounce + travel) states rendered via Java2D without an IDE",
                 marginPx,

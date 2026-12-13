@@ -10,8 +10,22 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <p>Unreleased — changes since 0.1.0 (the version PATCH is computed from git history; no tag or release has been cut yet):</p>
         <ul>
-            <li>0.1.0 — Brandable determinate and indeterminate <code>ProgressBarUI</code> driven entirely by <code>src/main/resources/brand/</code>, with JBUI HiDPI scaling, unit tests, and headless CI screenshot rendering.</li>
+            <li>A brand folder that fails to load no longer takes progress down: Brand Bar notifies once and keeps painting the bundled or already cached theme. Invalid settings paths and unreadable files are contained the same way.</li>
+            <li>The indeterminate timer runs only while animation is wanted: it follows the platform animation preference and stops when animation is off or the bar leaves indeterminate.</li>
+            <li>Settings page (<b>Settings → Appearance &amp; Behavior → Brand Bar</b>): enable or disable Brand Bar, or point it at a brand folder on disk, without rebuilding the plugin. Turning it off restores the platform progress bar, and repeat installs are no-ops, so returning to the IDE does not restart indeterminate motion.</li>
+            <li><code>theme.json</code>: <code>runnerAnchor</code> (<code>INSIDE_TRACK</code> / <code>ON_FILL</code>), <code>textColor</code>, and <code>textColorOnTrail</code> (including over the indeterminate segment) for the percent text.</li>
+            <li><code>theme.json</code>: optional <code>light</code> / <code>dark</code> objects override track, border, trail, and percent-text colors per IDE scheme; a file with only the flat fields paints the same in both.</li>
+            <li><code>theme.json</code>: animated runners via <code>runnerFrames</code> and <code>frameDurationMs</code>, with rendered sprites cached instead of re-rendered on every paint. Unknown <code>theme.json</code> keys are rejected with a named error, and a UTF-8 BOM is accepted.</li>
+            <li>A real task's progress indicator uses <code>BrandProgressBarUI</code> in the New UI (modal and background tasks), using the public <code>NewUI</code> API instead of an internal one.</li>
+            <li>Plugin identity (id, name, vendor) lives in one place in <code>gradle.properties</code> and is copied into this file by <code>writePluginIdentity</code>; <code>check</code> fails on drift. The rebranding guide documents a private <code>updatePlugins.xml</code> feed for company distribution.</li>
+            <li><code>verifyBrandFolders</code> warns on WCAG contrast failures (trail vs. track below 3:1, percent text below 4.5:1) and fails <code>check</code> for the committed folders; nine low-contrast bundled/example trail colors were fixed to pass.</li>
+            <li>Example gallery: a lantern theme demonstrates <code>TRAVEL</code> mode with a dedicated reverse runner and a trail tile. Example themes never ship in the plugin zip.</li>
+        </ul>
+        <p><b>0.1.0</b></p>
+        <ul>
+            <li>Brandable determinate and indeterminate <code>ProgressBarUI</code> driven entirely by <code>src/main/resources/brand/</code>, with JBUI HiDPI scaling, unit tests, and headless CI screenshot rendering.</li>
         </ul>
     ]]></change-notes>
 

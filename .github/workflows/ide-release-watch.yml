@@ -101,3 +101,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NEEDS_ATTENTION_REASON: The weekly IDE release watch failed while testing the newest stable or EAP builds.
         run: python3 .github/scripts/open_needs_attention.py
+
+      # This job runs the tests and both verifier channels sequentially, so
+      # reaching this step on success means every channel passed; close the
+      # stale needs-attention issue instead of leaving it open forever.
+      - name: Close the needs-attention issue on a clean run
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/open_needs_attention.py --close-if-clean

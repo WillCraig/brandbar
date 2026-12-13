@@ -14,6 +14,8 @@ import javax.swing.JComponent
 import javax.swing.JProgressBar
 import javax.swing.SwingConstants
 import javax.swing.Timer
+import javax.swing.UIManager
+import javax.swing.border.Border
 import javax.swing.plaf.ComponentUI
 import javax.swing.plaf.basic.BasicProgressBarUI
 import kotlin.math.roundToInt
@@ -31,11 +33,39 @@ class BrandProgressBarUI(
         }
     }
 
+    // Border/opaque as found after super.installDefaults(), restored on uninstall
+    // so turning the brand off leaks neither into the platform UI (#47).
+    private var savedBorder: Border? = null
+    private var savedOpaque: Boolean? = null
+    private var hasSavedDefaults = false
+
     override fun installDefaults() {
         super.installDefaults()
-        progressBar?.isOpaque = false
-        progressBar?.border = JBUI.Borders.empty(1, 2)
+        val bar = progressBar ?: return
+        if (!hasSavedDefaults) {
+            savedBorder = bar.border
+            savedOpaque = bar.isOpaque
+            hasSavedDefaults = true
+        }
+        bar.isOpaque = false
+        // UIResource-marked so the platform UI replaces it on updateUI (#47).
+        bar.border = JBUI.Borders.empty(1, 2).asUIResource()
     }
+
+    override fun uninstallDefaults() {
+        super.uninstallDefaults()
+        val bar = progressBar ?: return
+        if (hasSavedDefaults) {
+            bar.border = savedBorder
+            bar.isOpaque = savedOpaque ?: platformOpaque()
+        }
+        savedBorder = null
+        savedOpaque = null
+        hasSavedDefaults = false
+    }
+
+    private fun platformOpaque(): Boolean =
+        UIManager.getDefaults()["ProgressBar.opaque"] as? Boolean ?: true
 
     override fun installListeners() {
         super.installListeners()

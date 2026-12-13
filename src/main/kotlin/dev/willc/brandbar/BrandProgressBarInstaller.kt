@@ -164,6 +164,14 @@ object BrandProgressBarInstaller {
     @Volatile
     private var fallbackUiValue: Any? = null
 
+    // Theme/scheme captured at the last successful install; lets a repeat
+    // install with nothing changed return without touching any bar (#51).
+    @Volatile
+    private var installedTheme: BrandTheme? = null
+
+    @Volatile
+    private var installedDark: Boolean? = null
+
     fun install(defaults: UIDefaults = UIManager.getDefaults()) {
         if (!BrandBarPreferences.enabled) {
             if (defaults[PROGRESS_BAR_UI_KEY] == UI_CLASS_NAME) {
@@ -177,12 +185,26 @@ object BrandProgressBarInstaller {
             }
             return
         }
+        val theme = BrandThemeHolder.theme
+        val dark = BrandColorScheme.isDark()
         val current = defaults[PROGRESS_BAR_UI_KEY]
+        if (current == UI_CLASS_NAME &&
+            defaults[UI_CLASS_NAME] == BrandProgressBarUI::class.java &&
+            installedTheme === theme &&
+            installedDark == dark
+        ) {
+            // Already installed and nothing changed (e.g. IDE re-activation):
+            // no UIDefaults rewrite and no window walk, so a running
+            // indeterminate bar keeps its UI instance, offset, and timer (#51).
+            return
+        }
         if (current != null && current != UI_CLASS_NAME) {
             fallbackUiValue = current
         }
         defaults[PROGRESS_BAR_UI_KEY] = UI_CLASS_NAME
         defaults[UI_CLASS_NAME] = BrandProgressBarUI::class.java
+        installedTheme = theme
+        installedDark = dark
         if (defaults === UIManager.getDefaults() && EventQueue.isDispatchThread()) {
             refreshOpenWindows()
         }
@@ -192,24 +214,37 @@ object BrandProgressBarInstaller {
         val restore = fallbackUiValue ?: BasicProgressBarUI::class.java.name
         defaults[PROGRESS_BAR_UI_KEY] = restore
         defaults.remove(UI_CLASS_NAME)
+        installedTheme = null
+        installedDark = null
         if (defaults === UIManager.getDefaults() && EventQueue.isDispatchThread()) {
             refreshOpenWindows()
         }
     }
 
     fun refreshOpenWindows() {
+        val brandInstalled = UIManager.getDefaults()[PROGRESS_BAR_UI_KEY] == UI_CLASS_NAME
         for (window in Window.getWindows()) {
-            refreshHierarchy(window)
+            refreshHierarchy(window, brandInstalled)
         }
     }
 
-    private fun refreshHierarchy(component: Component) {
+    internal fun refreshHierarchy(
+        component: Component,
+        brandInstalled: Boolean = UIManager.getDefaults()[PROGRESS_BAR_UI_KEY] == UI_CLASS_NAME,
+    ) {
         if (component is JProgressBar) {
-            component.updateUI()
+            // Bars already on the desired UI only need a repaint (theme/scheme
+            // are read live at paint time); updateUI would discard the UI
+            // instance and a running indeterminate bar's offset/timer (#51).
+            if ((component.ui is BrandProgressBarUI) == brandInstalled) {
+                component.repaint()
+            } else {
+                component.updateUI()
+            }
         }
         if (component is Container) {
             for (child in component.components) {
-                refreshHierarchy(child)
+                refreshHierarchy(child, brandInstalled)
             }
         }
     }

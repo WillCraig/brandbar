@@ -88,6 +88,9 @@ jobs:
         with:
           bun-version: 1.4.5
 
+      - name: Test the needs-attention script
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+
       - name: Check version
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -248,6 +251,11 @@ jobs:
   verify-eap:
     name: Verify EAP IDEs
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    # The EAP verifier step is continue-on-error, so the job itself stays
+    # green on a verifier failure; expose the step outcome so the closer
+    # job below can require a genuinely clean EAP channel.
+    outputs:
+      eap-outcome: ${{ steps.eap.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -305,3 +313,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NEEDS_ATTENTION_REASON: Plugin Verifier failed on the latest IntelliJ IDEA Community and Ultimate EAP builds. This check does not block the pull request.
         run: python3 .github/scripts/open_needs_attention.py
+
+  close-needs-attention-if-clean:
+    name: Close needs-attention issue if both verifier channels pass
+    # The needs-attention issue (#45) is owned by both verifier channels, so
+    # only close it once the stable job has passed AND the EAP step (which
+    # is continue-on-error, hence the job output below) reported success.
+    # A green EAP channel alone must not close it while stable is red.
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) && needs.verify-stable.result == 'success' && needs.verify-eap.outputs.eap-outcome == 'success' }}
+    needs: [verify-stable, verify-eap]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch sources
+        uses: actions/checkout@v7
+
+      - name: Close the needs-attention issue on a clean run
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/open_needs_attention.py --close-if-clean

@@ -42,8 +42,10 @@ To refresh the committed gallery files above, run
 `build/reports/example-screenshots/gallery-overview.png` into `docs/gallery/`,
 plus each `build/reports/example-screenshots/<slug>/determinate-050.png` to
 `docs/gallery/<slug>-050.png`. `GalleryDriftTest` renders into a temp dir and
-fails when a committed file no longer matches byte-for-byte (it skips when
-`docs/gallery` is absent).
+fails when a committed file differs from the fresh render by more than
+rasterizer/font variance (a pixel comparison with tolerance, since Java2D
+antialiasing and font resolution are not byte-stable across machines; it
+skips when `docs/gallery` is absent).
 
 Full strips for Strix Works, Meta, Cursor, Medical Mutual, Union Home
 Mortgage, Sherwin-Williams, and Apple are in the CI artifact above.
@@ -117,7 +119,7 @@ src/main/resources/brand/
 
 ## Running tests & verification
 
-Requirements: **JDK 21** (Temurin 21 recommended). Gradle 9.9.2, the version in `gradle/wrapper/gradle-wrapper.properties`, is invoked via `./gradlew`.
+Requirements: **JDK 21** (Temurin 21 recommended). Gradle — the version pinned in `gradle/wrapper/gradle-wrapper.properties` (9.9.3 today) — is invoked via `./gradlew`.
 
 ```bash
 # Compile, build plugin archive, run unit tests, and render headless Java2D screenshots

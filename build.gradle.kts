@@ -225,8 +225,12 @@ val verifyDistributionExcludesExamples = tasks.register("verifyDistributionExclu
 val verifyBrandFolders = tasks.register<JavaExec>("verifyBrandFolders") {
     group = "verification"
     description =
-        "Loads a brand folder with BrandThemeLoader and prints the loader message. " +
-            "theme.json is the strict JSON BrandJson accepts: comments and trailing commas fail the parse."
+        "Loads a brand folder with BrandThemeLoader and prints the loader message, plus a WARN " +
+            "for each WCAG contrast pair below its minimum (trail vs track 3:1, text vs its " +
+            "background 4.5:1). The committed bundled and example folders run --strict-contrast, " +
+            "so their warnings fail the build; a folder chosen with -Pbrandbar.brandDir stays " +
+            "warning-only. theme.json is the strict JSON BrandJson accepts: comments and " +
+            "trailing commas fail the parse."
     dependsOn(tasks.named("classes"))
     classpath = sourceSets.main.get().output + brandFolderCheckClasspath.get()
     mainClass.set("dev.willc.brandbar.VerifyBrandFolderCli")
@@ -247,7 +251,10 @@ val verifyBrandFolders = tasks.register<JavaExec>("verifyBrandFolders") {
                     ?.sortedBy { it.name }
                     ?.map { it.absolutePath }
                     ?: emptyList()
-                listOf(bundled) + themes
+                // Repo-controlled folders: contrast warnings are fatal here (and so in
+                // `check`, which depends on this task). A -Pbrandbar.brandDir folder
+                // above takes the warning-only path instead.
+                listOf("--strict-contrast", bundled) + themes
             }
         },
     )

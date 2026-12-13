@@ -7,6 +7,8 @@ data class BrandFolderCheckResult(
     val directory: Path,
     val ok: Boolean,
     val detail: String,
+    /** WCAG contrast warnings for the loaded theme; empty when it fails to load. */
+    val warnings: List<String> = emptyList(),
 )
 
 object BrandFolderCheck {
@@ -17,6 +19,7 @@ object BrandFolderCheck {
                 directory = directory,
                 ok = true,
                 detail = "OK ${directory.toAbsolutePath()} (${theme.name})",
+                warnings = BrandContrast.warningsFor(theme).map { it.message },
             )
         } catch (failure: BrandThemeException) {
             val loaderMessage = failure.message ?: "Brand theme failed to load"
@@ -30,22 +33,35 @@ object BrandFolderCheck {
 }
 
 object VerifyBrandFolderCli {
+    private const val STRICT_CONTRAST_FLAG = "--strict-contrast"
+
     @JvmStatic
     fun main(args: Array<String>) {
-        if (args.isEmpty()) {
-            System.err.println("Usage: VerifyBrandFolderCli <brand-directory>...")
+        // --strict-contrast (what the Gradle task passes for the folders this repo
+        // ships) makes contrast warnings fatal; without it a user's own folder
+        // stays warning-only and only a load failure exits non-zero.
+        val strictContrast = args.contains(STRICT_CONTRAST_FLAG)
+        val directories = args.filter { it != STRICT_CONTRAST_FLAG }
+        if (directories.isEmpty()) {
+            System.err.println("Usage: VerifyBrandFolderCli [--strict-contrast] <brand-directory>...")
             System.err.println(BRAND_JSON_STRICT_MESSAGE)
             exitProcess(2)
         }
         println(BRAND_JSON_STRICT_MESSAGE)
         var failed = false
-        for (arg in args) {
+        for (arg in directories) {
             val result = BrandFolderCheck.check(Path.of(arg))
             if (result.ok) {
                 println(result.detail)
             } else {
                 failed = true
                 System.err.println(result.detail)
+            }
+            for (warning in result.warnings) {
+                System.err.println("WARN $warning")
+                if (strictContrast) {
+                    failed = true
+                }
             }
         }
         if (failed) {

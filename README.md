@@ -37,6 +37,14 @@ as the `brandbar-example-screenshots` artifact.
 | Beer — pint (example) | ![Beer at 50%](docs/gallery/beer-050.png) |
 | Will — personal (example) | ![Personal theme at 50%](docs/gallery/will-craig-personal-050.png) |
 
+To refresh the committed gallery files above, run
+`./gradlew renderExampleScreenshots` and copy
+`build/reports/example-screenshots/gallery-overview.png` into `docs/gallery/`,
+plus each `build/reports/example-screenshots/<slug>/determinate-050.png` to
+`docs/gallery/<slug>-050.png`. `GalleryDriftTest` renders into a temp dir and
+fails when a committed file no longer matches byte-for-byte (it skips when
+`docs/gallery` is absent).
+
 Full strips for Strix Works, Meta, Cursor, Medical Mutual, Union Home
 Mortgage, Sherwin-Williams, and Apple are in the CI artifact above.
 

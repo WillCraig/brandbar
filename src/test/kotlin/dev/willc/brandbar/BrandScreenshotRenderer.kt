@@ -3,6 +3,7 @@ package dev.willc.brandbar
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Font
+import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
@@ -261,6 +262,14 @@ object BrandScreenshotRenderer {
         return written
     }
 
+    // Text AA coverage differs between Temurin (render* tasks) and JBR (tests),
+    // so pin AA off + integer metrics for byte-identical renders on either JVM.
+    private fun Graphics2D.applyRenderingHints() {
+        setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF)
+        setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF)
+    }
+
     private fun renderSingleCard(theme: BrandTheme, spec: ScreenshotSpec): BufferedImage {
         val previousScheme = BrandColorScheme.darkOverride
         if (spec.schemeDark != null) {
@@ -275,8 +284,7 @@ object BrandScreenshotRenderer {
         )
         val g = image.createGraphics()
         try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.applyRenderingHints()
             g.scale(SCALE, SCALE)
 
             g.color = Color(0x0B, 0x11, 0x20)
@@ -337,8 +345,7 @@ object BrandScreenshotRenderer {
         val sheet = BufferedImage(totalWidth, totalHeight, BufferedImage.TYPE_INT_ARGB)
         val g = sheet.createGraphics()
         try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.applyRenderingHints()
 
             g.color = Color(0x02, 0x06, 0x17)
             g.fillRect(0, 0, totalWidth, totalHeight)

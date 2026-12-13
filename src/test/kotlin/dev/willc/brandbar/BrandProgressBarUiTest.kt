@@ -207,6 +207,39 @@ class BrandProgressBarUiTest {
     }
 
     @Test
+    fun indeterminateStringPaintedBarUsesTrailTextColorOverSegment() {
+        val onTrack = Color(0xFF, 0x00, 0xAA)
+        val onTrail = Color(0xCC, 0xFF, 0x00)
+        val theme = BrandThemeLoader.loadBundled().copy(
+            textColor = onTrack,
+            textColorOnTrail = onTrail,
+        )
+        // Offsets where the moving segment overlaps the centered glyphs, in
+        // both travel directions: the on-trail pass must land on them.
+        val overlappingCases = listOf(
+            180 to TravelDirection.RIGHT,
+            230 to TravelDirection.RIGHT,
+            300 to TravelDirection.RIGHT,
+            100 to TravelDirection.LEFT,
+        )
+        for ((offsetPx, direction) in overlappingCases) {
+            val image = paintIndeterminateStringBar(theme, offsetPx, direction)
+            assertTrue(
+                "Indeterminate offset=$offsetPx direction=$direction should paint textColorOnTrail over the segment",
+                countColor(image, onTrail, tolerance = 48) > 0,
+            )
+        }
+        // Negative control: at offset 30 the segment sits far from the centered
+        // glyphs, so no glyph pixel may take the on-trail color.
+        val awayFromSegment = paintIndeterminateStringBar(theme, offsetPx = 30, direction = TravelDirection.RIGHT)
+        assertTrue(countColor(awayFromSegment, onTrack, tolerance = 48) > 0)
+        assertFalse(
+            "Indeterminate offset=30 segment does not reach the glyphs, so textColorOnTrail must not appear",
+            countColor(awayFromSegment, onTrail, tolerance = 48) > 0,
+        )
+    }
+
+    @Test
     fun switchingSchemeChangesThePaintedTrackWithoutReloading() {
         val flatTrack = Color(0x11, 0x11, 0x11)
         val lightTrack = Color(0xFD, 0xE0, 0x47)
@@ -291,6 +324,30 @@ class BrandProgressBarUiTest {
         return paintComponent(bar, scale = 1.0)
     }
 
+    private fun paintIndeterminateStringBar(
+        theme: BrandTheme,
+        offsetPx: Int,
+        direction: TravelDirection,
+    ): BufferedImage {
+        val ui = BrandProgressBarUI { theme }.also {
+            it.indeterminateState = IndeterminateState(offsetPx = offsetPx, direction = direction)
+        }
+        val bar = JProgressBar(0, 100).apply {
+            // A real value stays on the model so the percent remains available
+            // to assistive technology while indeterminate.
+            value = 50
+            isIndeterminate = true
+            isStringPainted = true
+            string = "MMMMMMMM"
+            font = Font(Font.SANS_SERIF, Font.BOLD, 16)
+            isOpaque = false
+            size = Dimension(360, 28)
+            preferredSize = size
+            setUI(ui)
+        }
+        return paintComponent(bar, scale = 1.0)
+    }
+
     private fun paintComponent(bar: JProgressBar, scale: Double): BufferedImage {
         val pixelW = (bar.width * scale).toInt()
         val pixelH = (bar.height * scale).toInt()
@@ -331,15 +388,19 @@ class BrandProgressBarUiTest {
             kotlin.math.abs(c1.green - c2.green) +
             kotlin.math.abs(c1.blue - c2.blue)
 
-    private fun containsColor(image: BufferedImage, target: Color, tolerance: Int = 6): Boolean {
+    private fun containsColor(image: BufferedImage, target: Color, tolerance: Int = 6): Boolean =
+        countColor(image, target, tolerance) > 0
+
+    private fun countColor(image: BufferedImage, target: Color, tolerance: Int = 6): Int {
+        var count = 0
         for (y in 0 until image.height) {
             for (x in 0 until image.width) {
                 if (colorDistance(Color(image.getRGB(x, y), true), target) <= tolerance) {
-                    return true
+                    count++
                 }
             }
         }
-        return false
+        return count
     }
 
     private fun imagesEqual(a: BufferedImage, b: BufferedImage): Boolean {

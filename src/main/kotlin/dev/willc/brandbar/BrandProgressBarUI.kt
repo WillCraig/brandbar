@@ -7,6 +7,7 @@ import java.awt.Dimension
 import java.awt.GradientPaint
 import java.awt.Graphics
 import java.awt.Graphics2D
+import java.awt.Rectangle
 import java.awt.RenderingHints
 import java.awt.geom.RoundRectangle2D
 import java.beans.PropertyChangeListener
@@ -25,6 +26,9 @@ class BrandProgressBarUI(
 
     private fun activeTheme(): BrandTheme = themeSupplier().withScheme(BrandColorScheme.isDark())
     private var animationTimer: Timer? = null
+
+    // Segment bounds for the in-flight indeterminate string pass; see getBox().
+    private var indeterminateTrailRect: Rectangle? = null
     private val indeterminateListener = PropertyChangeListener { event ->
         if (event.propertyName == "indeterminate" && progressBar?.isIndeterminate != true) {
             stopAnimationTimer()
@@ -121,6 +125,17 @@ class BrandProgressBarUI(
 
     override fun getSelectionBackground(): Color =
         activeTheme().textColor ?: super.getSelectionBackground()
+
+    // BasicProgressBarUI.paintString clips the on-trail pass to getBox() on an
+    // indeterminate bar, ignoring amountFull; report Brand's segment instead
+    // of its own bouncing box while the string pass below is in flight.
+    override fun getBox(r: Rectangle?): Rectangle? {
+        val trailRect = indeterminateTrailRect
+        if (trailRect != null && progressBar?.orientation == SwingConstants.HORIZONTAL) {
+            return (r ?: Rectangle()).also { it.setBounds(trailRect) }
+        }
+        return super.getBox(r)
+    }
 
     override fun getMinimumSize(c: JComponent?): Dimension {
         val pref = getPreferredSize(c)
@@ -296,7 +311,14 @@ class BrandProgressBarUI(
 
         if (bar.isStringPainted) {
             val insets = bar.insets
-            paintString(g2, track.x, track.y, track.width, track.height, amountFull, insets)
+            if (bar.isIndeterminate) {
+                indeterminateTrailRect = Rectangle(trail.x, track.y, trail.width, track.height)
+            }
+            try {
+                paintString(g2, track.x, track.y, track.width, track.height, amountFull, insets)
+            } finally {
+                indeterminateTrailRect = null
+            }
         }
     }
 

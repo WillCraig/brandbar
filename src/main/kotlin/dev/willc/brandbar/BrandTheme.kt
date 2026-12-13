@@ -275,6 +275,41 @@ private fun sanitizeRelativeAssetName(name: String): String {
 object BrandThemeLoader {
     private val HEX_COLOR_REGEX = Regex("^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
+    // The accepted theme.json keys, in one place. Adding a new field is a
+    // one-line addition here (plus reading it in loadFromSource / toPalette);
+    // anything not listed here is rejected as unknown instead of ignored.
+    internal val ACCEPTED_TOP_LEVEL_KEYS: Set<String> = setOf(
+        "name",
+        "runnerImage",
+        "reverseRunnerImage",
+        "flipRunnerOnReverse",
+        "trailImage",
+        "trailColors",
+        "trailStyle",
+        "trackColor",
+        "borderColor",
+        "textColor",
+        "textColorOnTrail",
+        "barHeightPx",
+        "trailHeightPx",
+        "cornerRadiusPx",
+        "indeterminateMode",
+        "frameIntervalMs",
+        "stepPx",
+        "indeterminateSegmentRatio",
+        "runnerAnchor",
+        "light",
+        "dark",
+    )
+
+    internal val ACCEPTED_PALETTE_KEYS: Set<String> = setOf(
+        "trackColor",
+        "borderColor",
+        "trailColors",
+        "textColor",
+        "textColorOnTrail",
+    )
+
     fun loadBundled(
         resourceRoot: String = "/brand",
         classLoader: ClassLoader = BrandThemeLoader::class.java.classLoader,
@@ -306,11 +341,32 @@ object BrandThemeLoader {
         }
     }
 
+    private fun decodeThemeJson(jsonBytes: ByteArray, description: String): String {
+        // A UTF-16/UTF-32 BOM decoded as UTF-8 would be gibberish; name the
+        // real problem instead of a parse error at an invisible character.
+        val hasUtf16Or32Bom = jsonBytes.size >= 2 &&
+            ((jsonBytes[0] == 0xFF.toByte() && jsonBytes[1] == 0xFE.toByte()) ||
+                (jsonBytes[0] == 0xFE.toByte() && jsonBytes[1] == 0xFF.toByte())) ||
+            (jsonBytes.size >= 4 && jsonBytes[0] == 0x00.toByte() && jsonBytes[1] == 0x00.toByte() &&
+                jsonBytes[2] == 0xFE.toByte() && jsonBytes[3] == 0xFF.toByte())
+        if (hasUtf16Or32Bom) {
+            throw BrandThemeException(
+                "theme.json in $description appears to be encoded as UTF-16 (UTF-16 BOM); save it as UTF-8",
+            )
+        }
+        val decoded = String(jsonBytes, StandardCharsets.UTF_8)
+        // Strip a single leading UTF-8 BOM (U+FEFF), which editors like
+        // Notepad and PowerShell's Set-Content write by default. BrandJson
+        // stays strict: this is a transport encoding artifact, not JSON.
+        return if (decoded.startsWith('\uFEFF')) decoded.substring(1) else decoded
+    }
+
     private fun loadFromSource(source: BrandAssetSource): BrandTheme {
         val jsonBytes = source.readBytesOrNull("theme.json")
             ?: throw BrandThemeException("Missing theme.json in ${source.description}")
-        val root = BrandJson.parseObject(String(jsonBytes, StandardCharsets.UTF_8))
+        val root = BrandJson.parseObject(decodeThemeJson(jsonBytes, source.description))
         val entries = root.entries
+        rejectUnknownKeys(entries, ACCEPTED_TOP_LEVEL_KEYS, "theme.json")
 
         val name = entries.optionalString("name") ?: "Brand Bar"
         if (name.isBlank()) {
@@ -454,6 +510,55 @@ object BrandThemeLoader {
         return "$stem@2x$ext"
     }
 
+    private fun rejectUnknownKeys(
+        entries: Map<String, JsonValue>,
+        acceptedKeys: Set<String>,
+        location: String,
+    ) {
+        val unknown = entries.keys.firstOrNull { it !in acceptedKeys } ?: return
+        val suggestion = didYouMean(unknown, acceptedKeys)
+        val base = "Unknown key '$unknown' in $location"
+        throw BrandThemeException(
+            if (suggestion != null) "$base; did you mean '$suggestion'?" else base,
+        )
+    }
+
+    private fun didYouMean(unknown: String, acceptedKeys: Set<String>): String? {
+        // Exact match apart from letter case, e.g. frameIntervalMS.
+        acceptedKeys.firstOrNull { it.equals(unknown, ignoreCase = true) }?.let { return it }
+        // Exact apart from case and '-'/'_' separators, e.g. frame_interval_ms.
+        fun normalized(value: String): String = value.lowercase().filter { it != '-' && it != '_' }
+        val normalizedUnknown = normalized(unknown)
+        acceptedKeys.firstOrNull { normalized(it) == normalizedUnknown }?.let { return it }
+        // Small typo, e.g. trailColours for trailColors (edit distance 1).
+        val best = acceptedKeys.minByOrNull { editDistance(normalizedUnknown, normalized(it)) }
+            ?: return null
+        return if (editDistance(normalizedUnknown, normalized(best)) <= 2) best else null
+    }
+
+    private fun editDistance(a: String, b: String): Int {
+        if (a == b) return 0
+        if (a.isEmpty()) return b.length
+        if (b.isEmpty()) return a.length
+        var previous = IntArray(b.length + 1) { it }
+        var current = IntArray(b.length + 1)
+        for (i in 1..a.length) {
+            current[0] = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                current[j] = minOf(
+                    previous[j] + 1,
+                    current[j - 1] + 1,
+                    previous[j - 1] + cost,
+                )
+            }
+            val swap = previous
+            previous = current
+            current = swap
+        }
+        return previous[b.length]
+    }
+
     private fun Map<String, JsonValue>.optionalPalette(key: String): BrandPalette? {
         return when (val raw = this[key]) {
             null, JsonValue.JsonNull -> null
@@ -464,6 +569,7 @@ object BrandThemeLoader {
     }
 
     private fun Map<String, JsonValue>.toPalette(prefix: String): BrandPalette {
+        rejectUnknownKeys(this, ACCEPTED_PALETTE_KEYS, "theme.json '$prefix'")
         val trailRaw = this["trailColors"]
         val trailColors = if (trailRaw == null || trailRaw == JsonValue.JsonNull) {
             null

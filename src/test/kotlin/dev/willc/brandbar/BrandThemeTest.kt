@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
 import java.awt.image.BufferedImage
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
@@ -339,6 +340,117 @@ class BrandThemeTest {
             """{"name":"BadPalette","runnerImage":"runner.png","trailColors":["#14B8A6"],"light":["#FFFFFF"]}""",
         )
     }
+
+    @Test
+    fun unknownTopLevelKeyThrowsNamingTheKeyWithDidYouMeanForNearMisses() {
+        val nearMiss = loadFailure(
+            """{"name":"Typo","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"frameIntervalMS":500,"stepPX":9,"flipRunnerOnReverse":false}""",
+        )
+        assertTrue(nearMiss.message, nearMiss.message!!.contains("frameIntervalMS"))
+        assertTrue(
+            nearMiss.message,
+            nearMiss.message!!.contains("did you mean 'frameIntervalMs'"),
+        )
+
+        val farMiss = loadFailure(
+            """{"name":"Far","runnerImage":"runner.png","trailColors":["#112233"],"bogusKeyXYZ":1}""",
+        )
+        assertTrue(farMiss.message, farMiss.message!!.contains("bogusKeyXYZ"))
+        assertFalse(farMiss.message, farMiss.message!!.contains("did you mean"))
+    }
+
+    @Test
+    fun unknownPaletteKeyThrowsNamingTheKeyWithDidYouMeanForNearMisses() {
+        val darkFailure = loadFailure(
+            """{"name":"PaletteTypo","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"dark":{"trailColours":["#445566"]}}""",
+        )
+        assertTrue(darkFailure.message, darkFailure.message!!.contains("trailColours"))
+        assertTrue(
+            darkFailure.message,
+            darkFailure.message!!.contains("did you mean 'trailColors'"),
+        )
+
+        val lightFailure = loadFailure(
+            """{"name":"LightTypo","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"light":{"trackColour":"#445566"}}""",
+        )
+        assertTrue(lightFailure.message, lightFailure.message!!.contains("trackColour"))
+        assertTrue(
+            lightFailure.message,
+            lightFailure.message!!.contains("did you mean 'trackColor'"),
+        )
+    }
+
+    @Test
+    fun utf8BomPrefixedThemeJsonLoadsWithSameNameAndColors() {
+        val json =
+            """{"name":"Bom Brand","runnerImage":"runner.png","trailColors":["#112233"],""" +
+                """"trackColor":"#445566","borderColor":"#778899"}"""
+        val bomBytes = ("\uFEFF" + json).toByteArray(StandardCharsets.UTF_8)
+        val theme = loadFromBytes(bomBytes)
+        assertEquals("Bom Brand", theme.name)
+        assertEquals(listOf(Color(0x11, 0x22, 0x33)), theme.trailColors)
+        assertEquals(Color(0x44, 0x55, 0x66), theme.trackColor)
+        assertEquals(Color(0x77, 0x88, 0x99), theme.borderColor)
+        // And it paints.
+        val img = theme.runner.toBufferedImage(16, 16, scale = 1.0)
+        assertTrue(img.width > 0 && img.height > 0)
+    }
+
+    @Test
+    fun doubleBomAndUtf16BomFailClearlyAndStrictJsonIsUnchanged() {
+        val json = """{"name":"Bom","runnerImage":"runner.png","trailColors":["#112233"]}"""
+
+        // Only a single BOM is stripped; a second one still fails the parse.
+        val doubleBom = ("\uFEFF\uFEFF" + json).toByteArray(StandardCharsets.UTF_8)
+        assertThrows(BrandThemeException::class.java) { loadFromBytes(doubleBom) }
+
+        // UTF-16 BOM gets a clear error, not gibberish.
+        val utf16Bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) +
+            json.toByteArray(StandardCharsets.UTF_16LE)
+        val utf16Failure = loadFailure(utf16Bytes)
+        assertTrue(utf16Failure.message, utf16Failure.message!!.contains("UTF-16"))
+        assertTrue(utf16Failure.message, utf16Failure.message!!.contains("UTF-8"))
+
+        // BrandJson stays strict even once the BOM is stripped.
+        val trailingComma = loadFailure(
+            ("\uFEFF" + """{"name":"Bom","runnerImage":"runner.png","trailColors":["#112233"],}""")
+                .toByteArray(StandardCharsets.UTF_8),
+        )
+        assertTrue(
+            trailingComma.message,
+            trailingComma.message!!.contains(BRAND_JSON_STRICT_MESSAGE),
+        )
+    }
+
+    private fun loadFromBytes(themeJsonBytes: ByteArray): BrandTheme {
+        val dir = Files.createTempDirectory("brandbar-bytes")
+        try {
+            writeSolidPng(dir.resolve("runner.png"), 16, 16, Color.WHITE)
+            Files.write(dir.resolve("theme.json"), themeJsonBytes)
+            return BrandThemeLoader.loadFromDirectory(dir)
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    private fun loadFailure(themeJsonBytes: ByteArray): BrandThemeException {
+        val dir = Files.createTempDirectory("brandbar-bytes-invalid")
+        try {
+            writeSolidPng(dir.resolve("runner.png"), 16, 16, Color.WHITE)
+            Files.write(dir.resolve("theme.json"), themeJsonBytes)
+            return assertThrows(BrandThemeException::class.java) {
+                BrandThemeLoader.loadFromDirectory(dir)
+            }
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    private fun loadFailure(json: String): BrandThemeException =
+        loadFailure(json.toByteArray(StandardCharsets.UTF_8))
 
     private fun assertInvalidThemeJson(json: String, createRunner: Boolean = true) {
         val dir = Files.createTempDirectory("brandbar-invalid")

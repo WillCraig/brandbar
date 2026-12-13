@@ -89,8 +89,8 @@ object BrandThemeHolder {
                 cached = loadDirectoryTheme(Path.of(directory))
                 lastFailureMessage = null
                 return true
-            } catch (failure: BrandThemeException) {
-                reportFailure(failure)
+            } catch (failure: Exception) {
+                reportFailure(wrapBrandThemeLoadFailure(directory, failure))
             }
         }
         return try {
@@ -99,6 +99,15 @@ object BrandThemeHolder {
             true
         } catch (failure: BrandThemeException) {
             reportFailure(failure)
+            false
+        } catch (failure: Exception) {
+            reportFailure(
+                BrandThemeException(
+                    "Failed to load bundled brand theme: " +
+                        "${failure.javaClass.simpleName}: ${failure.message ?: failure.javaClass.simpleName}",
+                    failure,
+                ),
+            )
             false
         }
     }

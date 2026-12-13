@@ -4,6 +4,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Test
 import java.awt.Color
@@ -11,6 +12,7 @@ import java.awt.Dimension
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermission
 import javax.imageio.ImageIO
 import javax.swing.JProgressBar
 import javax.swing.UIManager
@@ -175,6 +177,59 @@ class BrandThemeHolderTest {
             assertTrue(bundled.detail, bundled.ok)
         } finally {
             broken.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun unreadableThemeFileFailsTheCheckerWithAFailLine() {
+        val dir = tempTheme(
+            """
+            {
+              "name": "Unreadable",
+              "runnerImage": "runner.png",
+              "trailColors": ["#112233"]
+            }
+            """.trimIndent(),
+        )
+        val themeJson = dir.resolve("theme.json")
+        try {
+            makeUnreadable(themeJson)
+            Assume.assumeFalse(
+                "theme.json is still readable (running as root?)",
+                Files.isReadable(themeJson),
+            )
+
+            val result = BrandFolderCheck.check(dir)
+
+            assertFalse(result.ok)
+            assertTrue(result.detail, result.detail.contains("FAIL"))
+            assertTrue(result.detail, result.detail.contains(dir.toAbsolutePath().toString()))
+            assertTrue(result.detail, result.detail.contains("AccessDeniedException"))
+            assertTrue(result.detail, result.detail.contains("theme.json"))
+            assertTrue(result.detail, result.detail.contains(BRAND_JSON_STRICT_MESSAGE))
+        } finally {
+            makeReadable(themeJson)
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    private fun makeUnreadable(path: Path) {
+        try {
+            Files.setPosixFilePermissions(path, emptySet())
+        } catch (_: Exception) {
+            path.toFile().setReadable(false, false)
+        }
+    }
+
+    private fun makeReadable(path: Path) {
+        try {
+            Files.setPosixFilePermissions(
+                path,
+                setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+            )
+        } catch (_: Exception) {
+            path.toFile().setReadable(true, false)
+            path.toFile().setWritable(true, false)
         }
     }
 

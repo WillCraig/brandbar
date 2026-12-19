@@ -123,7 +123,7 @@ Done when the committed PNGs come from `renderExampleScreenshots`, and a unit te
 
 ### 10. Cut 0.2.0
 
-`version` is `0.1.0` (`gradle.properties:2`) and `<change-notes>` has one 0.1.0 bullet while the eight features above have merged. The README also still names Gradle 9.9.2 (`README.md:106`) while the wrapper is 9.9.3. The needs-attention workflow never closes its issue, so #45 stays open against green CI.
+`version` is `0.1.0` (`gradle.properties:2`) and `<change-notes>` has one 0.1.0 bullet while the eight features above have merged. The README now points at `gradle/wrapper/gradle-wrapper.properties` for the Gradle version instead of hard-coding a patch release. The needs-attention workflow never closes its issue, so #45 stays open against green CI.
 
 Why: a fork pins a version, and no release contains the settings page that `docs/MAKE-IT-YOURS.md` tells people to use.
 

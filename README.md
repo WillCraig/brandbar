@@ -85,8 +85,8 @@ src/main/resources/brand/
    - Optionally set `"trailImage"` to a tileable `.png` (with optional `@2x.png`) or `.svg` that tiles across the filled trail, or set `"trailImage": null` for pure color fills. At least one of `"trailImage"` or non-empty `"trailColors"` is required.
 4. **Preview without opening an IDE:**
    - Run `./gradlew test` or `./gradlew renderScreenshots` and open `build/reports/screenshots/brandbar-overview.png` to inspect 0%, 25%, 50%, 75%, 100%, bounce, and travel frames immediately.
-5. **(Optional) Change plugin coordinates for internal distribution:**
-   - Update `<id>`, `<name>`, and `<vendor>` in `src/main/resources/META-INF/plugin.xml` and `id` / `name` in `build.gradle.kts`, then run `./gradlew buildPlugin` to produce the distributable ZIP under `build/distributions/`.
+5. **(Optional) Change plugin identity for internal distribution:**
+   - Edit `brandbar.plugin.id`, `brandbar.plugin.name`, `brandbar.plugin.vendor`, `brandbar.plugin.vendorEmail`, and `brandbar.plugin.vendorUrl` in `gradle.properties`, then run `./gradlew writePluginIdentity` to regenerate `src/main/resources/META-INF/plugin.xml` from those properties. `./gradlew check` fails via `verifyPluginIdentity` when `plugin.xml` disagrees with them. Then run `./gradlew buildPlugin` to produce the distributable ZIP under `build/distributions/`. See [docs/MAKE-IT-YOURS.md](docs/MAKE-IT-YOURS.md) for the full company and individual rebranding paths, including a private plugin repository.
 
 ### `theme.json` reference
 
@@ -119,7 +119,7 @@ src/main/resources/brand/
 
 ## Running tests & verification
 
-Requirements: **JDK 21** (Temurin 21 recommended). Gradle — the version pinned in `gradle/wrapper/gradle-wrapper.properties` (9.9.3 today) — is invoked via `./gradlew`.
+Requirements: **JDK 21** (Temurin 21 recommended). Gradle — the version pinned in [`gradle/wrapper/gradle-wrapper.properties`](gradle/wrapper/gradle-wrapper.properties) — is invoked via `./gradlew`.
 
 ```bash
 # Compile, build plugin archive, run unit tests, and render headless Java2D screenshots

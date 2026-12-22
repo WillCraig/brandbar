@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24"><path d="M16 4 L19 10 L25 8 L21 13 L26 16 L20 17 L21 23 L16 19 L11 23 L12 17 L6 16 L11 13 L7 8 L13 10 Z" fill="#D97757"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Original clay starburst: twelve fat tapered rays with a peach heart. -->
+  <polygon points="18.0,2.5 19.9,10.9 24.9,6.0 23.2,12.8 31.4,10.2 25.1,16.1 31.8,18.0 25.1,19.9 31.4,25.8 23.2,23.2 24.9,30.0 19.9,25.1 18.0,33.5 16.1,25.1 11.1,30.0 12.8,23.2 4.6,25.8 10.9,19.9 4.2,18.0 10.9,16.1 4.6,10.2 12.8,12.8 11.1,6.0 16.1,10.9" fill="#D97757" stroke="#A34E33" stroke-width="1" stroke-linejoin="round"/>
+  <circle cx="18" cy="18" r="3.4" fill="#E8A88A"/>
+  <circle cx="16.6" cy="16.3" r="1.2" fill="#F4C9B4"/>
+</svg>

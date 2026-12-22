@@ -1,5 +1,5 @@
 {
-  "name": "Sailboat \u2014 Moby-Dick style (example)",
+  "name": "Sailboat — Moby-Dick style (example)",
   "runnerImage": "runner.svg",
   "reverseRunnerImage": null,
   "flipRunnerOnReverse": true,
@@ -13,8 +13,8 @@
   "trailStyle": "GRADIENT",
   "trackColor": "#061A2B",
   "borderColor": "#1B4965",
-  "barHeightPx": 22,
-  "trailHeightPx": 12,
+  "barHeightPx": 24,
+  "trailHeightPx": 11,
   "cornerRadiusPx": 5,
   "indeterminateMode": "BOUNCE",
   "frameIntervalMs": 32,

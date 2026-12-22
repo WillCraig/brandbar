@@ -5,14 +5,14 @@
   "flipRunnerOnReverse": true,
   "trailImage": null,
   "trailColors": [
-    "#0B2C4A",
+    "#17507E",
     "#FF6B35",
-    "#2E6EA6"
+    "#7FB2E5"
   ],
   "trailStyle": "GRADIENT",
   "trackColor": "#071A2E",
   "borderColor": "#274B6D",
-  "barHeightPx": 20,
+  "barHeightPx": 22,
   "trailHeightPx": 10,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",

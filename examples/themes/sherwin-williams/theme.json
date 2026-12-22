@@ -6,13 +6,13 @@
   "trailImage": null,
   "trailColors": [
     "#005596",
-    "#E31837",
-    "#7FB069"
+    "#0072BC",
+    "#E31837"
   ],
-  "trailStyle": "STRIPES",
+  "trailStyle": "GRADIENT",
   "trackColor": "#101820",
   "borderColor": "#005596",
-  "barHeightPx": 20,
+  "barHeightPx": 22,
   "trailHeightPx": 10,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",

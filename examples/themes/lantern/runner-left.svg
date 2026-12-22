@@ -1,6 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">
-  <rect x="6" y="3" width="14" height="18" fill="#7B2CBF"/>
-  <rect x="18" y="5" width="8" height="14" rx="2" fill="#E9A23B"/>
-  <rect x="20" y="8" width="4" height="8" fill="#F6D55C"/>
-  <rect x="4" y="8" width="4" height="8" fill="#3C096C"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">
+  <!-- Left-facing twin of runner.svg: shade falls on the left, a violet ribbon
+       band sits under the bottom cap, and the tassel swings left. Drawn
+       separately (not a mirror) so reverse travel has its own runner. -->
+  <path d="M18 2.2 L18 5.2" stroke="#2B2118" stroke-width="1.6"/>
+  <rect x="15.6" y="4" width="4.8" height="2.6" rx="1" fill="#1D3557"/>
+  <path d="M11.5 6.6 L24.5 6.6 L22.8 10.8 L13.2 10.8 Z" fill="#1D3557"/>
+  <path d="M18 10.8 C25.5 10.8 30.5 15.8 30.5 21.8 C30.5 27.9 25.5 32.9 18 32.9 C10.5 32.9 5.5 27.9 5.5 21.8 C5.5 15.8 10.5 10.8 18 10.8 Z" fill="#E9A23B" stroke="#B45F16" stroke-width="1" stroke-linejoin="round"/>
+  <ellipse cx="18" cy="21.8" rx="8.6" ry="10.1" fill="#F6D55C"/>
+  <ellipse cx="18" cy="21.8" rx="3.8" ry="5.4" fill="#FFF3B0" opacity="0.9"/>
+  <!-- left shade crescent -->
+  <path d="M10.2 12.6 C7 15.9 5.7 20.1 6.6 24.7 C7.3 28.3 9.8 31.3 13.2 32.5 C9.4 29.1 8 23.9 8.8 18.9 C9.2 16.3 9.8 14 10.2 12.6 Z" fill="#D97E2B" opacity="0.75"/>
+  <path d="M12.6 12 C10.2 17 10.2 26.7 12.6 31.7 M23.4 12 C25.8 17 25.8 26.7 23.4 31.7 M18 11.1 L18 32.6" stroke="#C96A1E" stroke-width="1.1" fill="none" opacity="0.85"/>
+  <!-- bottom cap with violet ribbon band + tassel swinging left -->
+  <path d="M13.2 32.9 L22.8 32.9 L24.5 36.6 L11.5 36.6 Z" fill="#1D3557"/>
+  <path d="M12 35.2 L24 35.2 L24.5 36.6 L11.5 36.6 Z" fill="#7B2CBF"/>
+  <path d="M18 36.6 C16.8 37.4 15.6 37.9 14.4 38" stroke="#6B4F2A" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <path d="M15.4 38 L11.8 37.6 L12.8 40.6 L15 40.6 Z" fill="#E76F51"/>
+  <path d="M14.6 40.6 L14.4 41.9 M13.2 40.6 L12.8 41.9" stroke="#E76F51" stroke-width="1.1" stroke-linecap="round"/>
 </svg>

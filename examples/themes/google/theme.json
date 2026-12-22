@@ -13,7 +13,7 @@
   "trailStyle": "STRIPES",
   "trackColor": "#202124",
   "borderColor": "#5F6368",
-  "barHeightPx": 20,
+  "barHeightPx": 22,
   "trailHeightPx": 10,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",

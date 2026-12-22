@@ -9,8 +9,8 @@ in the distribution).
 ## Trademark / fan-art disclaimer
 
 All company names, logos, and characters referenced here belong to their
-respective owners. The runners in this folder are simple original SVG
-approximations using brand colors only; no copyrighted logo artwork,
+respective owners. The runners in this folder are original SVG
+illustrations drawn for this repo using brand colors only; no copyrighted logo artwork,
 screenshots, or official character art is included. The Peter Griffin theme is
 original fan-style geometric art — no Fox screenshots or official art.
 

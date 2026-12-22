@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24"><rect x="4" y="3" width="24" height="18" rx="6" fill="#7C3AED"/><text x="16" y="17" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">W</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32" viewBox="0 0 40 32">
+  <!-- Original W monogram drawn as strokes (no text glyph): violet W, teal
+       leading leg, amber tip dots, soft under-shadow. -->
+  <path d="M6 7 L12.5 25 L20 11 L27.5 25 L34 7" fill="none" stroke="#1E1038" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity="0.45" transform="translate(0 1.6)"/>
+  <path d="M6 7 L12.5 25 L20 11 L27.5 25 L34 7" fill="none" stroke="#7C3AED" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M12.5 25 L20 11" fill="none" stroke="#A78BFA" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M27.5 25 L34 7" fill="none" stroke="#14B8A6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

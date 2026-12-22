@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24"><path d="M6 16 C6 8 12 6 16 12 C20 18 26 16 26 10 C26 6 22 5 20 8" fill="none" stroke="#0866FF" stroke-width="3.4" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32" viewBox="0 0 40 32">
+  <!-- Original loop mark: one bold lemniscate stroke with a blue-to-violet
+       gradient and a quiet under-shadow. No logo traced. -->
+  <defs>
+    <linearGradient id="loop" x1="0" y1="0" x2="40" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0866FF"/>
+      <stop offset="0.55" stop-color="#0082FB"/>
+      <stop offset="1" stop-color="#A033FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M20 16 C15.8 6.8 5.8 8.8 5.8 16 C5.8 23.2 15.8 25.2 20 16 C24.2 6.8 34.2 8.8 34.2 16 C34.2 23.2 24.2 25.2 20 16 Z" fill="none" stroke="#003B9E" stroke-width="5" stroke-linecap="round" opacity="0.35" transform="translate(0 1.4)"/>
+  <path d="M20 16 C15.8 6.8 5.8 8.8 5.8 16 C5.8 23.2 15.8 25.2 20 16 C24.2 6.8 34.2 8.8 34.2 16 C34.2 23.2 24.2 25.2 20 16 Z" fill="none" stroke="url(#loop)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M25.5 9.8 C28.8 8.6 32.6 10.8 33.4 14.4" fill="none" stroke="#7CC4FF" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+</svg>

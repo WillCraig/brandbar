@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24"><path d="M8 4 h16 l-2 9 a6 5 0 0 1 -12 0 Z" fill="#005596"/><path d="M8 4 h16 l-.7 3 H8.7 Z" fill="#E31837"/><circle cx="16" cy="18" r="2" fill="#E31837"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="36" viewBox="0 0 40 36">
+  <!-- Original paint-can runner: blue can, white label with a red stripe,
+       red paint surface, a hanging drip crossing the label, splash puddles. -->
+  <ellipse cx="20" cy="33.6" rx="11" ry="1.7" fill="#000000" opacity="0.3"/>
+  <!-- can body -->
+  <path d="M9.5 11 L30.5 11 L29 32.5 L11 32.5 Z" fill="#005596" stroke="#003A66" stroke-width="1.1" stroke-linejoin="round"/>
+  <!-- label: white band, red stripe -->
+  <path d="M10.5 18.5 L29.5 18.5 L28.9 26 L11.1 26 Z" fill="#F2F4F6"/>
+  <path d="M10.8 21.2 L29.2 21.2 L28.9 23.6 L11.1 23.6 Z" fill="#E31837"/>
+  <!-- rim + paint surface -->
+  <ellipse cx="20" cy="11" rx="10.6" ry="3" fill="#C7CDD4" stroke="#8A939C" stroke-width="0.9"/>
+  <ellipse cx="20" cy="10.8" rx="8" ry="2.1" fill="#E31837"/>
+  <!-- hanging drip crossing the label + falling droplet -->
+  <path d="M19.5 12.4 C21 16.8 21.3 20.4 20.2 23.4 C19.5 25.3 17.4 25.2 16.9 23.2 C16.4 20.8 17.3 16.2 18.7 12.6 Z" fill="#E31837" stroke="#A3122A" stroke-width="0.7" stroke-linejoin="round"/>
+  <ellipse cx="19.4" cy="29" rx="1.4" ry="2" fill="#E31837"/>
+  <!-- can highlight + puddles -->
+  <path d="M12.8 13.5 L12 30.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.3" fill="none"/>
+  <ellipse cx="19.4" cy="33.2" rx="5" ry="1.5" fill="#E31837" opacity="0.9"/>
+  <ellipse cx="10.5" cy="33.6" rx="3.4" ry="1.2" fill="#0072BC" opacity="0.85"/>
+</svg>

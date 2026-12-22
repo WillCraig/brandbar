@@ -1,19 +1,18 @@
 {
-  "name": "Peter Griffin \u2014 fan art (example)",
+  "name": "Peter Griffin — fan art (example)",
   "runnerImage": "runner.svg",
   "reverseRunnerImage": null,
   "flipRunnerOnReverse": true,
   "trailImage": null,
   "trailColors": [
-    "#2E7D32",
-    "#FFFFFF",
-    "#F2C29B"
+    "#7A4A21",
+    "#C98F5F"
   ],
-  "trailStyle": "STRIPES",
-  "trackColor": "#2B2118",
+  "trailStyle": "GRADIENT",
+  "trackColor": "#241A12",
   "borderColor": "#6B4423",
-  "barHeightPx": 20,
-  "trailHeightPx": 10,
+  "barHeightPx": 26,
+  "trailHeightPx": 12,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",
   "frameIntervalMs": 32,

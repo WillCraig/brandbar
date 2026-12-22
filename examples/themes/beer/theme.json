@@ -1,5 +1,5 @@
 {
-  "name": "Beer \u2014 pint (example)",
+  "name": "Beer — pint (example)",
   "runnerImage": "runner.svg",
   "reverseRunnerImage": null,
   "flipRunnerOnReverse": true,
@@ -13,8 +13,8 @@
   "trailStyle": "GRADIENT",
   "trackColor": "#2A1F14",
   "borderColor": "#5C3D1E",
-  "barHeightPx": 20,
-  "trailHeightPx": 10,
+  "barHeightPx": 24,
+  "trailHeightPx": 11,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",
   "frameIntervalMs": 32,

@@ -4,11 +4,14 @@
   "reverseRunnerImage": "runner-left.svg",
   "flipRunnerOnReverse": false,
   "trailImage": "trail.svg",
-  "trailColors": ["#F4A261", "#E76F51"],
+  "trailColors": [
+    "#F4A261",
+    "#E76F51"
+  ],
   "trailStyle": "GRADIENT",
   "trackColor": "#1C1917",
   "borderColor": "#44403C",
-  "barHeightPx": 22,
+  "barHeightPx": 26,
   "trailHeightPx": 12,
   "cornerRadiusPx": 6,
   "indeterminateMode": "TRAVEL",

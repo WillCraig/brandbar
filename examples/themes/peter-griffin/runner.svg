@@ -1,1 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24"><circle cx="15" cy="10" r="6" fill="#F2C29B"/><path d="M10 7 a6 5 0 0 1 10 0 l-2 -1 a8 4 0 0 0 -6 0 Z" fill="#6B4423"/><rect x="8" y="16" width="16" height="5" rx="2" fill="#FFFFFF"/><rect x="8" y="20" width="16" height="3" rx="1" fill="#2E7D32"/><circle cx="13" cy="10" r=".9" fill="#222222"/><circle cx="18" cy="10" r=".9" fill="#222222"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
+  <!-- Original fan-art bust: swept brown hair, round glasses, side-glancing eyes,
+       big nose, the famous cleft chin, white shirt, belt and green trousers.
+       Hand-drawn geometric caricature; no official artwork traced. -->
+  <!-- ears -->
+  <ellipse cx="11.6" cy="17.5" rx="2.3" ry="3.2" fill="#F3C69B" stroke="#C98F5F" stroke-width="0.8"/>
+  <ellipse cx="36.4" cy="17.5" rx="2.3" ry="3.2" fill="#F3C69B" stroke="#C98F5F" stroke-width="0.8"/>
+  <!-- trousers + belt (behind shirt) -->
+  <rect x="10" y="34" width="28" height="6" fill="#3F7A34"/>
+  <rect x="10" y="34" width="28" height="2.4" fill="#5A3A1E"/>
+  <rect x="22" y="34.3" width="4" height="1.9" fill="#D9A441"/>
+  <!-- shirt torso -->
+  <path d="M10 36.4 L12.5 30.5 C16 28.2 32 28.2 35.5 30.5 L38 36.4 Z" fill="#F6F1E7" stroke="#B9AE97" stroke-width="0.9" stroke-linejoin="round"/>
+  <!-- neck and open collar V -->
+  <path d="M20 27 L28 27 L26.6 31.5 L21.4 31.5 Z" fill="#EFB98A"/>
+  <path d="M19.5 29.5 L24 33.5 L21 34.6 L18.2 31.2 Z" fill="#FFFFFF" stroke="#CFC6B2" stroke-width="0.7" stroke-linejoin="round"/>
+  <path d="M28.5 29.5 L24 33.5 L27 34.6 L29.8 31.2 Z" fill="#FFFFFF" stroke="#CFC6B2" stroke-width="0.7" stroke-linejoin="round"/>
+  <circle cx="24" cy="35.4" r="0.7" fill="#8A8272"/>
+  <!-- head: cranium, jowls and jutting cleft chin (not a circle) -->
+  <path d="M13.2 12.5 C12.4 6.5 16.8 2.4 23 2.2 C29.2 2 33.8 5.8 34.6 11.5 C35.6 17 34.8 21.8 32.6 25.2 C31.6 27.4 30.8 29.4 30.4 31.4 C29.9 34.2 27.6 36.4 24 36.6 C20.4 36.4 18.1 34.2 17.6 31.4 C17.2 29.4 17.9 27.4 18.9 25.6 C16.9 25 15 23.4 14.2 21.8 C13.2 18.2 12.8 15.2 13.2 12.5 Z"
+        fill="#F3C69B" stroke="#B97F4E" stroke-width="1" stroke-linejoin="round"/>
+  <!-- right cheek shading -->
+  <path d="M32.6 13 C34 17.5 33.8 22 31.8 25.4 C31 26.8 29.8 27.9 28.4 28.6 C31 26.4 32.2 21.5 32.4 17 C32.5 15.2 32.5 14 32.6 13 Z" fill="#E8B183" opacity="0.8"/>
+  <!-- hair cap with side sweep + curl flick -->
+  <path d="M12.8 12.4 C12.2 6.2 16.8 1.6 23.2 1.4 C29.4 1.2 33.6 4.8 34.4 10.2 C34.6 11.8 33.9 12.6 32.9 12.1 C31.1 8.4 27.8 6.3 24.6 6.3 C24.2 7.3 23.6 8.1 22.8 8.4 C21.9 7.2 20.4 6.4 18.6 6.6 C16.2 7 14.7 9.2 14.3 12.5 C13.6 13.1 12.9 13 12.8 12.4 Z" fill="#7C4A21"/>
+  <!-- sideburns -->
+  <path d="M13 12.8 L15 12.4 L14.6 17.2 L12.8 16.4 Z" fill="#7C4A21"/>
+  <path d="M35 12.8 L33 12.4 L33.4 17.2 L35.2 16.4 Z" fill="#7C4A21"/>
+  <!-- eyebrows -->
+  <path d="M13.8 9.6 q3.6 -2.2 7.2 -0.6 M27 9 q3.6 -1.6 7.2 0.6" stroke="#6B3E1C" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  <!-- glasses -->
+  <circle cx="17.6" cy="14.8" r="4.05" fill="none" stroke="#241F1A" stroke-width="1.6"/>
+  <circle cx="30.4" cy="14.8" r="4.05" fill="none" stroke="#241F1A" stroke-width="1.6"/>
+  <path d="M22 14.4 L26 14.4 M13.2 14.2 L11.2 13.4 M34.8 14.2 L36.8 13.4" stroke="#241F1A" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  <!-- eyes glancing toward travel direction -->
+  <ellipse cx="17.6" cy="14.8" rx="2.3" ry="2.5" fill="#FFF8EE"/>
+  <ellipse cx="30.4" cy="14.8" rx="2.3" ry="2.5" fill="#FFF8EE"/>
+  <circle cx="18.6" cy="15" r="1.15" fill="#1D1712"/>
+  <circle cx="31.4" cy="15" r="1.15" fill="#1D1712"/>
+  <!-- big nose -->
+  <ellipse cx="23.9" cy="19.6" rx="3.1" ry="3.9" fill="#F7D0A4" stroke="#CE9A68" stroke-width="0.9"/>
+  <circle cx="22.9" cy="22.2" r="0.55" fill="#CE9A68"/>
+  <circle cx="25" cy="22.2" r="0.55" fill="#CE9A68"/>
+  <!-- mouth + chin cleft -->
+  <path d="M20.6 24.2 q3.4 2 6.8 0" stroke="#8A5A34" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+  <path d="M23.4 29.4 L23.4 34.2 M19 27.2 q1.3 1.8 3.3 2.3 M27.8 27.2 q-1.3 1.8 -3.3 2.3" stroke="#8A5A34" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+</svg>

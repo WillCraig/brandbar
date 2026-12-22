@@ -16,6 +16,6 @@
   <!-- bottom cap + tassel swinging right -->
   <path d="M13.2 32.9 L22.8 32.9 L24.5 36.6 L11.5 36.6 Z" fill="#1D3557"/>
   <path d="M18 36.6 C19.2 37.4 20.4 37.9 21.6 38" stroke="#6B4F2A" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-  <path d="M20.6 38 L24.2 37.6 L23.2 40.6 L21 40.6 Z" fill="#E76F51"/>
-  <path d="M21.4 40.6 L21.2 41.9 M22.8 40.6 L23.2 41.9" stroke="#E76F51" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M20.6 38 L24.2 37.6 L23.2 39.9 L21 39.9 Z" fill="#E76F51"/>
+  <path d="M21.4 39.9 L21.2 41 M22.8 39.9 L23.2 41" stroke="#E76F51" stroke-width="1.1" stroke-linecap="round"/>
 </svg>

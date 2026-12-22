@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-  <!-- Original clay starburst: twelve fat tapered rays with a peach heart. -->
-  <polygon points="18.0,2.5 19.9,10.9 24.9,6.0 23.2,12.8 31.4,10.2 25.1,16.1 31.8,18.0 25.1,19.9 31.4,25.8 23.2,23.2 24.9,30.0 19.9,25.1 18.0,33.5 16.1,25.1 11.1,30.0 12.8,23.2 4.6,25.8 10.9,19.9 4.2,18.0 10.9,16.1 4.6,10.2 12.8,12.8 11.1,6.0 16.1,10.9" fill="#D97757" stroke="#A34E33" stroke-width="1" stroke-linejoin="round"/>
-  <circle cx="18" cy="18" r="3.4" fill="#E8A88A"/>
-  <circle cx="16.6" cy="16.3" r="1.2" fill="#F4C9B4"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <!-- Original clay asterisk: twelve separate tapered rays with air between them. -->
+  <polygon points="19.4,15.0 19.3,9.0 20.0,3.0 20.7,9.0 20.6,15.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="22.0,15.4 24.9,10.2 27.6,6.8 26.1,10.8 23.0,16.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="24.0,17.0 29.2,13.9 34.7,11.5 29.8,15.1 24.6,18.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="25.0,19.4 31.0,19.3 35.2,20.0 31.0,20.7 25.0,20.6" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="24.6,22.0 29.8,24.9 34.7,28.5 29.2,26.1 24.0,23.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="23.0,24.0 26.1,29.2 27.6,33.2 24.9,29.8 22.0,24.6" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="20.6,25.0 20.7,31.0 20.0,37.0 19.3,31.0 19.4,25.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="18.0,24.6 15.1,29.8 12.4,33.2 13.9,29.2 17.0,24.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="16.0,23.0 10.8,26.1 5.3,28.5 10.2,24.9 15.4,22.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="15.0,20.6 9.0,20.7 4.8,20.0 9.0,19.3 15.0,19.4" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="15.4,18.0 10.2,15.1 5.3,11.5 10.8,13.9 16.0,17.0" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <polygon points="17.0,16.0 13.9,10.8 12.4,6.8 15.1,10.2 18.0,15.4" fill="#D97757" stroke="#A34E33" stroke-width="0.8" stroke-linejoin="round"/>
+  <circle cx="20" cy="20" r="4.3" fill="#E8A88A"/>
+  <circle cx="18.4" cy="18.2" r="1.4" fill="#F4C9B4"/>
 </svg>

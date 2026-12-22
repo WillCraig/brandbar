@@ -1,6 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="0 0 24 20">
-  <polygon points="3,6 8,10 3,14 1,10" fill="#F59E0B"/>
-  <polygon points="4,2 23,10 8,10" fill="#F8FAFC"/>
-  <polygon points="8,10 23,10 4,18" fill="#38BDF8"/>
-  <polygon points="6,10 23,10 8,12" fill="#0F766E"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 48 32">
+  <!-- Bundled placeholder paper plane: angular origami wings from a sharp nose,
+       teal fold shadow, amber tail fin and speed lines. -->
+  <path d="M0.5 11 L6.5 11.8 M1 16.5 L7.5 16.8 M3 21.5 L8.5 20.6" stroke="#7DD3FC" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.8"/>
+  <polygon points="7,19 13.5,9.5 15,19.5" fill="#F59E0B"/>
+  <!-- top wing -->
+  <polygon points="46,16 10,4.5 17,15.2" fill="#F8FAFC" stroke="#94A3B8" stroke-width="0.9" stroke-linejoin="round"/>
+  <!-- bottom wing -->
+  <polygon points="46,16 17,15.2 11.5,26.5" fill="#38BDF8" stroke="#0369A1" stroke-width="0.9" stroke-linejoin="round"/>
+  <!-- fold shadow -->
+  <polygon points="46,16 17,15.2 24,24.5" fill="#0F766E" opacity="0.85"/>
+  <polygon points="17,15.2 24,24.5 15.5,20.5" fill="#0F766E" opacity="0.55"/>
+  <!-- wing highlight -->
+  <polygon points="46,16 14,6.8 20,13.4" fill="#FFFFFF" opacity="0.75"/>
 </svg>

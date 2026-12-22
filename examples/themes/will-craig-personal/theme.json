@@ -1,5 +1,5 @@
 {
-  "name": "Will \u2014 personal (example)",
+  "name": "Will — personal (example)",
   "runnerImage": "runner.svg",
   "reverseRunnerImage": null,
   "flipRunnerOnReverse": true,
@@ -12,7 +12,7 @@
   "trailStyle": "GRADIENT",
   "trackColor": "#1E1B2E",
   "borderColor": "#4C1D95",
-  "barHeightPx": 20,
+  "barHeightPx": 22,
   "trailHeightPx": 10,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",

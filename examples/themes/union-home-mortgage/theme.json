@@ -12,7 +12,7 @@
   "trailStyle": "GRADIENT",
   "trackColor": "#071A2E",
   "borderColor": "#274B6D",
-  "barHeightPx": 20,
+  "barHeightPx": 22,
   "trailHeightPx": 10,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",

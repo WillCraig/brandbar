@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24"><circle cx="6" cy="12" r="5" fill="#4285F4"/><circle cx="13" cy="12" r="5" fill="#EA4335"/><circle cx="20" cy="12" r="5" fill="#FBBC05"/><circle cx="27" cy="12" r="5" fill="#34A853"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="36" viewBox="0 0 40 36">
+  <!-- Original four-colour G construction: four flat-cut arc segments in the
+       published Google palette plus the horizontal bar. No logo traced. -->
+  <circle cx="20" cy="18" r="11" fill="none" stroke="#202124" stroke-width="7.6"/>
+  <path d="M18.47 7.11 A11 11 0 0 1 30.89 16.47" fill="none" stroke="#EA4335" stroke-width="7"/>
+  <path d="M9.11 16.47 A11 11 0 0 1 17.71 7.24" fill="none" stroke="#FBBC05" stroke-width="7"/>
+  <path d="M18.47 28.89 A11 11 0 0 1 9.11 19.53" fill="none" stroke="#34A853" stroke-width="7"/>
+  <path d="M30.89 19.53 A11 11 0 0 1 21.53 28.89" fill="none" stroke="#4285F4" stroke-width="7"/>
+  <rect x="19.5" y="14.6" width="13" height="6.8" fill="#4285F4"/>
+</svg>

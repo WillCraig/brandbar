@@ -16,8 +16,8 @@ Brand Bar is an original, clean-room project licensed under the [Apache License 
 
 Example themes live in `examples/themes/` for testing and screenshots only;
 they never ship in the plugin zip (enforced by
-`verifyDistributionExcludesExamples`). Runners are simple original SVG
-approximations in real brand colors — see the
+`verifyDistributionExcludesExamples`). Runners are original SVG
+illustrations drawn for this repo in real brand colors — see the
 [trademark / fan-art disclaimer](examples/README.md) (not affiliated with or
 endorsed by any brand owner). Render all of them with
 `./gradlew renderExampleScreenshots`, or one with
@@ -36,6 +36,7 @@ as the `brandbar-example-screenshots` artifact.
 | Sailboat — Moby-Dick style (example) | ![Sailboat at 50%](docs/gallery/sailboat-050.png) |
 | Beer — pint (example) | ![Beer at 50%](docs/gallery/beer-050.png) |
 | Will — personal (example) | ![Personal theme at 50%](docs/gallery/will-craig-personal-050.png) |
+| Strix Works (example) | ![Strix Works at 50%](docs/gallery/strix-works-050.png) |
 
 To refresh the committed gallery files above, run
 `./gradlew renderExampleScreenshots` and copy
@@ -47,7 +48,7 @@ rasterizer/font variance (a pixel comparison with tolerance, since Java2D
 antialiasing and font resolution are not byte-stable across machines; it
 skips when `docs/gallery` is absent).
 
-Full strips for Strix Works, Meta, Cursor, Medical Mutual, Union Home
+Full strips for Meta, Cursor, Medical Mutual, Union Home
 Mortgage, Sherwin-Williams, and Apple are in the CI artifact above.
 
 ## Fork and brand it

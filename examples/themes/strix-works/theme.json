@@ -5,15 +5,15 @@
   "flipRunnerOnReverse": true,
   "trailImage": null,
   "trailColors": [
-    "#A3E635",
-    "#22D3EE",
-    "#435F9A"
+    "#A8742F",
+    "#E0A15C",
+    "#E9B872"
   ],
-  "trailStyle": "STRIPES",
-  "trackColor": "#030712",
-  "borderColor": "#374151",
-  "barHeightPx": 20,
-  "trailHeightPx": 10,
+  "trailStyle": "GRADIENT",
+  "trackColor": "#0C0D0B",
+  "borderColor": "#38332A",
+  "barHeightPx": 24,
+  "trailHeightPx": 11,
   "cornerRadiusPx": 6,
   "indeterminateMode": "BOUNCE",
   "frameIntervalMs": 32,

@@ -1,1 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24"><rect x="0" y="0" width="32" height="24" fill="#1A5F7A"/><path d="M0 17 Q4 15 8 17 T16 16.5 T24 17 T32 16.5 V24 H0 Z" fill="#0E4D66"/><path d="M0 19.5 Q5 17.5 10 19.5 T20 19 T32 19.5 V24 H0 Z" fill="#0B3A50" opacity=".75"/><path d="M5 16.5 L27 16.5 L25.5 13.5 L6.5 13.5 Z" fill="#4A3728"/><path d="M25 16.5 L29 16.2 L28 15.2 L25 15.5 Z" fill="#3E2E24"/><line x1="11" y1="13.5" x2="11" y2="5" stroke="#3E2E24" stroke-width=".7"/><rect x="7.5" y="6.5" width="7" height="5.5" fill="#C9B896" stroke="#8B7355" stroke-width=".35"/><line x1="7.5" y1="8.5" x2="14.5" y2="8.5" stroke="#8B7355" stroke-width=".35"/><line x1="7.5" y1="10" x2="14.5" y2="10" stroke="#8B7355" stroke-width=".35"/><line x1="17" y1="13.5" x2="17" y2="3" stroke="#3E2E24" stroke-width=".75"/><rect x="12.5" y="4" width="9" height="7.5" fill="#D4C4A8" stroke="#8B7355" stroke-width=".35"/><line x1="12.5" y1="6.5" x2="21.5" y2="6.5" stroke="#8B7355" stroke-width=".35"/><line x1="12.5" y1="8.5" x2="21.5" y2="8.5" stroke="#8B7355" stroke-width=".35"/><line x1="12.5" y1="10.5" x2="21.5" y2="10.5" stroke="#8B7355" stroke-width=".35"/><rect x="15" y="12" width="4" height="1.5" fill="#6B5344"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36" viewBox="0 0 48 36">
+  <!-- Original square-rigger under way: cream sails with seam lines, crow's
+       nest and pennant on the mainmast, banded hull, scalloped waves below.
+       Transparent sky — the track shows through. -->
+  <!-- rigging -->
+  <path d="M25 3 L10.5 22 M25 3 L41 22 M25 8 L38 22" stroke="#101418" stroke-width="0.7" opacity="0.55" fill="none"/>
+  <!-- jib (fore sail) -->
+  <path d="M23.5 6 L23.5 22 L11 22 Z" fill="#D8C9A8" stroke="#A68F68" stroke-width="0.8" stroke-linejoin="round"/>
+  <path d="M23.5 11 L17.5 11 M23.5 16 L14.5 16 M23.5 20 L12.5 20" stroke="#A68F68" stroke-width="0.7" fill="none"/>
+  <!-- main sail -->
+  <path d="M26.5 4.5 L26.5 22 L40.5 22 Z" fill="#EDE3CC" stroke="#A68F68" stroke-width="0.8" stroke-linejoin="round"/>
+  <path d="M26.5 9.5 L33 9.5 M26.5 14 L35.5 14 M26.5 18.5 L38 18.5" stroke="#B8A582" stroke-width="0.7" fill="none"/>
+  <!-- masts, yards, pennant, crow's nest -->
+  <path d="M25 2.5 L25 23" stroke="#3A2A1E" stroke-width="1.8"/>
+  <path d="M26.5 4 L26.5 22.5" stroke="#4A3728" stroke-width="1.4"/>
+  <path d="M25 2.5 L31 4.2 L25 6 Z" fill="#C0392B"/>
+  <path d="M22.8 10.5 L27.2 10.5 L26.4 13 L23.6 13 Z" fill="#6B5344"/>
+  <!-- boom + hull -->
+  <path d="M25 21.8 L41.5 21.8" stroke="#3A2A1E" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M7 23 L42 23 L38.6 29.5 L11.5 29.5 Z" fill="#4A3220" stroke="#2A1C10" stroke-width="0.9" stroke-linejoin="round"/>
+  <path d="M8.2 23 L40.8 23 L39.5 25.4 L9.5 25.4 Z" fill="#8C6A48"/>
+  <circle cx="16" cy="27.4" r="0.85" fill="#EDE3CC"/>
+  <circle cx="21" cy="27.4" r="0.85" fill="#EDE3CC"/>
+  <circle cx="26" cy="27.4" r="0.85" fill="#EDE3CC"/>
+  <circle cx="31" cy="27.4" r="0.85" fill="#EDE3CC"/>
+  <!-- waves -->
+  <path d="M1 31 q4 -3.2 8 0 t8 0 t8 0 t8 0 t8 0 t6 0 L47 36 L1 36 Z" fill="#1F7A8C"/>
+  <path d="M1 34 q5 -2.6 10 0 t10 0 t10 0 t10 0 t6 0 L47 36 L1 36 Z" fill="#0E4D66" opacity="0.9"/>
+  <circle cx="10" cy="30.4" r="0.8" fill="#DFF3F8"/>
+  <circle cx="24" cy="30.6" r="0.8" fill="#DFF3F8"/>
+  <circle cx="37" cy="30.4" r="0.8" fill="#DFF3F8"/>
+</svg>

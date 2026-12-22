@@ -3,6 +3,7 @@ package dev.willc.brandbar
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Font
+import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
@@ -24,6 +25,7 @@ data class ScreenshotSpec(
     val textColor: Color? = null,
     val textColorOnTrail: Color? = null,
     val schemeDark: Boolean? = null,
+    val runnerFrameIndex: Int = 0,
 )
 
 object BrandScreenshotRenderer {
@@ -124,30 +126,45 @@ object BrandScreenshotRenderer {
     }
 
     fun specsFor(theme: BrandTheme): List<ScreenshotSpec> {
-        if (theme.indeterminateMode != IndeterminateMode.TRAVEL && theme.reverseRunner == null) {
-            return defaultSpecs()
-        }
-        val determinate = defaultSpecs().filter { !it.indeterminate }
-        val indeterminate = when (theme.indeterminateMode) {
-            IndeterminateMode.TRAVEL -> defaultSpecs()
-                .filter { it.modeOverride == IndeterminateMode.TRAVEL }
-                .map { it.copy(modeOverride = null) }
-            IndeterminateMode.BOUNCE -> defaultSpecs().filter { it.indeterminate }
-        }
-        val reverse = if (theme.reverseRunner != null) {
-            listOf(
-                ScreenshotSpec(
-                    fileName = "reverse-runner.png",
-                    label = "Reverse runner — facing left",
-                    indeterminate = true,
-                    modeOverride = IndeterminateMode.BOUNCE,
-                    state = IndeterminateState(offsetPx = 140, direction = TravelDirection.LEFT),
-                ),
-            )
+        val base = if (theme.indeterminateMode != IndeterminateMode.TRAVEL && theme.reverseRunner == null) {
+            defaultSpecs()
         } else {
-            emptyList()
+            val determinate = defaultSpecs().filter { !it.indeterminate }
+            val indeterminate = when (theme.indeterminateMode) {
+                IndeterminateMode.TRAVEL -> defaultSpecs()
+                    .filter { it.modeOverride == IndeterminateMode.TRAVEL }
+                    .map { it.copy(modeOverride = null) }
+                IndeterminateMode.BOUNCE -> defaultSpecs().filter { it.indeterminate }
+            }
+            val reverse = if (theme.reverseRunner != null) {
+                listOf(
+                    ScreenshotSpec(
+                        fileName = "reverse-runner.png",
+                        label = "Reverse runner — facing left",
+                        indeterminate = true,
+                        modeOverride = IndeterminateMode.BOUNCE,
+                        state = IndeterminateState(offsetPx = 140, direction = TravelDirection.LEFT),
+                    ),
+                )
+            } else {
+                emptyList()
+            }
+            determinate + indeterminate + reverse
         }
-        return determinate + indeterminate + reverse
+        return base + runnerFrameSpecs(theme)
+    }
+
+    fun runnerFrameSpecs(theme: BrandTheme): List<ScreenshotSpec> {
+        val frames = theme.runnerFrames?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return frames.indices.map { index ->
+            ScreenshotSpec(
+                fileName = "runner-frame-$index.png",
+                label = "Runner frame $index",
+                indeterminate = true,
+                state = IndeterminateState(offsetPx = 160, direction = TravelDirection.RIGHT),
+                runnerFrameIndex = index,
+            )
+        }
     }
 
     fun anchorComparisonSpecs(): List<ScreenshotSpec> {
@@ -245,6 +262,23 @@ object BrandScreenshotRenderer {
         return written
     }
 
+    // Pin the label font family by name instead of the logical SANS_SERIF:
+    // fontconfig resolves the logical font to different families per distro
+    // (Liberation Sans where DejaVu is absent, DejaVu Sans on GitHub's ubuntu
+    // runners), which changes every card label's glyphs. Liberation Sans
+    // renders identical glyphs wherever it is installed (and is what the
+    // committed gallery was rendered with); where it is absent Java falls
+    // back and GalleryDriftTest's pixel tolerance absorbs the difference.
+    private const val LABEL_FONT_FAMILY = "Liberation Sans"
+
+    // Text AA coverage differs between Temurin (render* tasks) and JBR (tests),
+    // so pin AA off + integer metrics for byte-identical renders on either JVM.
+    private fun Graphics2D.applyRenderingHints() {
+        setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF)
+        setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF)
+    }
+
     private fun renderSingleCard(theme: BrandTheme, spec: ScreenshotSpec): BufferedImage {
         val previousScheme = BrandColorScheme.darkOverride
         if (spec.schemeDark != null) {
@@ -259,8 +293,7 @@ object BrandScreenshotRenderer {
         )
         val g = image.createGraphics()
         try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.applyRenderingHints()
             g.scale(SCALE, SCALE)
 
             g.color = Color(0x0B, 0x11, 0x20)
@@ -269,11 +302,12 @@ object BrandScreenshotRenderer {
             g.draw(RoundRectangle2D.Double(0.5, 0.5, logicalW - 1.0, logicalH - 1.0, 14.0, 14.0))
 
             g.color = Color(0xCBD5E1)
-            g.font = Font(Font.SANS_SERIF, Font.BOLD, 12)
+            g.font = Font(LABEL_FONT_FAMILY, Font.BOLD, 12)
             g.drawString(spec.label, CARD_PADDING_X, CARD_PADDING_Y + 11)
 
             val ui = BrandProgressBarUI { theme }.also {
                 it.indeterminateState = spec.state
+                it.runnerFrameIndex = spec.runnerFrameIndex
             }
             val bar = JProgressBar(0, 100).apply {
                 isIndeterminate = spec.indeterminate
@@ -320,18 +354,17 @@ object BrandScreenshotRenderer {
         val sheet = BufferedImage(totalWidth, totalHeight, BufferedImage.TYPE_INT_ARGB)
         val g = sheet.createGraphics()
         try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.applyRenderingHints()
 
             g.color = Color(0x02, 0x06, 0x17)
             g.fillRect(0, 0, totalWidth, totalHeight)
 
             g.color = Color(0xF8, 0xFA, 0xFC)
-            g.font = Font(Font.SANS_SERIF, Font.BOLD, 28)
+            g.font = Font(LABEL_FONT_FAMILY, Font.BOLD, 28)
             g.drawString("Brand Bar — Headless Review Sheet ($themeName)", marginPx, marginPx + 30)
 
             g.color = Color(0x94, 0xA3, 0xB8)
-            g.font = Font(Font.SANS_SERIF, Font.PLAIN, 18)
+            g.font = Font(LABEL_FONT_FAMILY, Font.PLAIN, 18)
             g.drawString(
                 "Determinate (0%–100%) and indeterminate (bounce + travel) states rendered via Java2D without an IDE",
                 marginPx,

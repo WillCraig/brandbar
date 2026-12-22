@@ -5,8 +5,8 @@
   "flipRunnerOnReverse": true,
   "trailImage": null,
   "trailColors": [
-    "#8E0E00",
-    "#E50914"
+    "#E50914",
+    "#CC1400"
   ],
   "trailStyle": "GRADIENT",
   "trackColor": "#141414",
